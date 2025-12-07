@@ -14,6 +14,7 @@ def majority_vote(label_str):
 
 df['label'] = df['all_labels'].apply(majority_vote)
 
+
 # Features and labels
 X = df['tokens_str']
 y = df['label']
