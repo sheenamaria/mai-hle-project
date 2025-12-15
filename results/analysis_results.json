@@ -1,0 +1,49 @@
+{
+  "posts": {
+    "total": 20148
+  },
+  "hatespeech_by_annotator_count": {
+    "exactly_1": 3240,
+    "exactly_2": 2975,
+    "exactly_3": 2960
+  },
+  "targets": {
+    "distinct_count": 24,
+    "distinct_targets": [
+      "African",
+      "Arab",
+      "Asexual",
+      "Asian",
+      "Bisexual",
+      "Buddhism",
+      "Caucasian",
+      "Christian",
+      "Disability",
+      "Economic",
+      "Heterosexual",
+      "Hindu",
+      "Hispanic",
+      "Homosexual",
+      "Indian",
+      "Indigenous",
+      "Islam",
+      "Jewish",
+      "Men",
+      "Minority",
+      "Nonreligious",
+      "Other",
+      "Refugee",
+      "Women"
+    ]
+  },
+  "women_target_by_annotator_count": {
+    "exactly_1": 2319,
+    "exactly_2": 1014,
+    "exactly_3": 593
+  },
+  "token_length": {
+    "average": 23.570279928528887,
+    "min": 2,
+    "max": 165
+  }
+}
