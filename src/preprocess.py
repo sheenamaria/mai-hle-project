@@ -13,7 +13,7 @@ def preprocess(strategy: str) -> None:
             raw_data = json.load(f)  # dict with 20148 items
             all_posts = list(raw_data.values())
             filtered_posts = [
-                post for post in all_posts if has_at_least_two_women_targets(post)
+                post for post in all_posts if has_at_least_two_women_only_targets(post)
             ]
     else:
         raise ValueError(f"Unknown preprocessing strategy: {strategy}")
@@ -22,14 +22,18 @@ def preprocess(strategy: str) -> None:
 
 
 # TODO determine if we want this
-# Maybe filter for only target is women?
 # Can there be a 1 eventhough the annotator did not provide label hatespeech?
-def has_at_least_two_women_targets(post: dict) -> bool:
-    women_count = 0
+def has_at_least_two_women_only_targets(post: dict) -> bool:
+    women_only_count = 0
+
     for annotator in post.get("annotators", []):
         targets = annotator.get("target", [])
-        if "Women" in targets:
-            women_count += 1
-        if women_count >= 2:
+
+        # Must be exactly ["Women"]
+        if targets == ["Women"]:
+            women_only_count += 1
+
+        if women_only_count >= 2:
             return True
+
     return False

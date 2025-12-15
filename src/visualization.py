@@ -7,6 +7,10 @@ from pypalettes import load_cmap
 cmap = load_cmap("hotpink")
 
 
+def visualize():
+    visualize_target_counts()
+
+
 def visualize_target_counts():
     analysis_file = RESULTS_DIR / "analysis_results.json"
 

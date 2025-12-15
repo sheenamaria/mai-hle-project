@@ -20,8 +20,5 @@ TEST_ROOT = DATA_DIR / "ICIAR2018_BACH_Challenge_TestDataset"
 # EXPERIMENT CONFIGS
 # ------------------------------------------------------------
 experiments = {
-    0: {
-        "id": 0,
-        "preprocessing": "standard",
-    }
+    0: {"id": 0, "preprocessing": "standard", "approach_1": "frozen_transformer"}
 }
