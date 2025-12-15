@@ -1,16 +1,14 @@
 {
     "version": "0.2.0",
     "configurations": [
-        
-
         {
-            "name": "Run src.main",
+            "name": "Run src.main (.venv)",
             "type": "debugpy",
             "request": "launch",
             "module": "src.main",
+            "python": "${workspaceFolder}/.venv/bin/python",
             "console": "integratedTerminal",
-            "justMyCode": true,
             "cwd": "${workspaceFolder}"
-             }
+        }
     ]
 }

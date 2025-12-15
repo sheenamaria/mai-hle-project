@@ -20,6 +20,7 @@ def perform_raw_data_analysis():
     hatespeech_count_counter = Counter()
     women_target_count_counter = Counter()
     all_targets = set()
+    target_counts = Counter()  # This will count occurrences of each target
     token_lengths = []
 
     for post in posts:
@@ -42,6 +43,7 @@ def perform_raw_data_analysis():
                     all_targets.add(t)
                 if t == "Women":
                     women_count += 1
+                target_counts[t] += 1  # Count occurrences of each target
 
         women_target_count_counter[women_count] += 1
 
@@ -63,6 +65,7 @@ def perform_raw_data_analysis():
         "targets": {
             "distinct_count": len(all_targets),
             "distinct_targets": sorted(all_targets),
+            "target_counts": dict(target_counts),  # Add target counts here
         },
         "women_target_by_annotator_count": {
             "exactly_1": women_target_count_counter.get(1, 0),

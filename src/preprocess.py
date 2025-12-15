@@ -21,6 +21,9 @@ def preprocess(strategy: str) -> None:
     return create_data_loaders("standard", filtered_posts)
 
 
+# TODO determine if we want this
+# Maybe filter for only target is women?
+# Can there be a 1 eventhough the annotator did not provide label hatespeech?
 def has_at_least_two_women_targets(post: dict) -> bool:
     women_count = 0
     for annotator in post.get("annotators", []):

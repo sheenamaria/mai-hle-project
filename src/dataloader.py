@@ -71,6 +71,7 @@ def split_data(data, seed=42):
     return train, val, test
 
 
+# TODO determine if we want this
 def majority_vote_rationales(rationales: list[list[int]]) -> list[int]:
     if not rationales:
         return []
