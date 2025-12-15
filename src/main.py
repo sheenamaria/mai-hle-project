@@ -1,4 +1,3 @@
-from src.config import experiments
 from src.pipeline import run_pipeline
 from src.analysis import perform_raw_data_analysis
 from src.visualization import visualize
@@ -7,12 +6,11 @@ from src.visualization import visualize
 def main():
     # perform_raw_data_analysis()
 
-    for exp_id, experiment in experiments.items():
-        print(f"Running experiment {exp_id}...")
+    print(f"Running pipeline...")
 
-        run_pipeline(experiment)
+    run_pipeline()
 
-        print(f"Finished running experiment {exp_id}.")
+    print(f"Finished running pipeline.")
 
     # visualize()
 

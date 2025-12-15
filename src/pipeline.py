@@ -1,24 +1,66 @@
 from src.preprocess import preprocess
 from src.tasks import perform_task_1, perform_task_2
+from src.config import RESULTS_DIR, experiments_task_1, experiments_task_2
+import json
 
 
-def run_pipeline(config):
-    # Preprocessing and creating data loaders
-    data_loaders = preprocess(strategy=config["preprocessing"])
-    train_loader = data_loaders["train"]  # 448 pairs
-    val_loader = data_loaders["val"]  # 128 pairs
-    test_loader = data_loaders["test"]  # 65 pairs
+def run_pipeline():
 
-    # Task 1: Determine offensive tokens
+    for exp_id, exp_config in experiments_task_1.items():
+        # Preprocessing and creating data loaders
+        data_loaders = preprocess(strategy=exp_config["preprocessing"])
+        train_loader = data_loaders["train"]  # 448 pairs
+        val_loader = data_loaders["val"]  # 128 pairs
+        test_loader = data_loaders["test"]  # 65 pairs
 
-    perform_task_1(
-        config=config,
-        strategy=config["approach_1"],
-        train_loader=train_loader,
-        val_loader=val_loader,
-        test_loader=test_loader,
-    )
+        # Task 1: Determine offensive tokens
+        perform_task_1(
+            config=exp_config,
+            strategy=exp_config["strategy"],
+            train_loader=train_loader,
+            val_loader=val_loader,
+            test_loader=test_loader,
+        )
+
+    best_exp_id, best_exp_config = find_best_task_1_experiment()
+
+    print(f"Best Task 1 exp {best_exp_id}: {best_exp_config}")
 
     # Task 2: Generate new tokens to replace the offensive tokens
 
     # perform_task_2(strategy=config["approach_2"])
+
+
+def find_best_task_1_experiment():
+
+    task_dir = RESULTS_DIR / "task_1"
+
+    best_exp_id = None
+    best_f1 = -1.0
+
+    for exp_id, config in experiments_task_1.items():
+        exp_dir = task_dir / f"exp_{str(exp_id)}"
+        metrics_path = exp_dir / "metrics.json"
+
+        if not metrics_path.exists():
+            continue
+
+        with metrics_path.open("r", encoding="utf-8") as f:
+            metrics = json.load(f)
+
+        # handle nested or flat metric format
+        if "token_level" in metrics:
+            f1 = metrics["token_level"]["f1"]
+        else:
+            f1 = metrics["f1"]
+
+        if f1 > best_f1:
+            best_f1 = f1
+            best_exp_id = exp_id
+
+    if best_exp_id is None:
+        raise RuntimeError("No valid Task 1 experiments found")
+
+    best_exp_config = experiments_task_1[best_exp_id]
+
+    return best_exp_id, best_exp_config

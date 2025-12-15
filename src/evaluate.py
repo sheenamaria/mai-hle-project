@@ -11,9 +11,6 @@ from src.config import RESULTS_DIR
 
 @torch.no_grad()
 def evaluate_task_1(model, test_loader, exp_id: int):
-    """
-    Evaluate token-level binary classification.
-    """
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model.to(device)

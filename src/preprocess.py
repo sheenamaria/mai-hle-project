@@ -1,6 +1,6 @@
 from pathlib import Path
 import json
-from src.config import RAW_DATA_DIR, PREPROCESSED_DATA_DIR
+from src.config import RAW_DATA_DIR
 from src.dataloader import create_data_loaders
 
 

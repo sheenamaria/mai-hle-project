@@ -22,5 +22,5 @@ def perform_task_1(config, strategy, train_loader, val_loader, test_loader):
     evaluate_task_1(model, test_loader, config["id"])
 
 
-def perform_task_2(strategy, train_loader, val_loader, test_loader):
+def perform_task_2(config, strategy, train_loader, val_loader, test_loader):
     pass
