@@ -7,9 +7,9 @@ import json
 def run_pipeline():
 
     for exp_id, exp_config in experiments_task_1.items():
-
         # Preprocessing and creating data loaders
-        data_loaders = preprocess(strategy=exp_config["preprocessing"])
+        exp_config.get("preprocessing", None)
+        data_loaders = preprocess(exp_config.get("preprocessing", None))
         train_loader = data_loaders["train"]
         val_loader = data_loaders["val"]
         test_loader = data_loaders["test"]
