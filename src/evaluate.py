@@ -75,14 +75,6 @@ def evaluate_task_1(model, test_loader, exp_id: int):
 
 
 def evaluate_task_2(outputs, exp_id: int):
-    """
-    Evaluate Task 2 text generation outputs.
-
-    outputs: List[Dict] with keys:
-        - "original": str
-        - "rewritten": str
-    """
-
     num_examples = len(outputs)
 
     changed_ratios = []
