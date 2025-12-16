@@ -29,7 +29,7 @@ def create_data_loaders(strategy: str, filtered_posts: list, batch_size=8):
         if not tokens or not rationales:
             continue
 
-        label = majority_vote_rationales(rationales)
+        label = get_token_labels(rationales)
 
         if len(tokens) != len(label):
             continue
@@ -51,21 +51,21 @@ def create_data_loaders(strategy: str, filtered_posts: list, batch_size=8):
         train_dataset,
         batch_size=batch_size,
         shuffle=True,
-        collate_fn=collate_fn,  # ✅ REQUIRED
+        collate_fn=collate_fn,
     )
 
     val_loader = DataLoader(
         val_dataset,
         batch_size=batch_size,
         shuffle=False,
-        collate_fn=collate_fn,  # ✅ REQUIRED
+        collate_fn=collate_fn,
     )
 
     test_loader = DataLoader(
         test_dataset,
         batch_size=batch_size,
         shuffle=False,
-        collate_fn=collate_fn,  # ✅ REQUIRED
+        collate_fn=collate_fn,
     )
 
     return {
@@ -127,19 +127,18 @@ def collate_fn(batch):
 
 
 # TODO determine if we want this
-def majority_vote_rationales(rationales: list[list[int]]) -> list[int]:
+def get_token_labels(rationales: list[list[int]]) -> list[int]:
     if not rationales:
         return []
 
-    num_annotators = len(rationales)
     token_len = len(rationales[0])
 
-    majority = []
+    labels = []
     for i in range(token_len):
         votes = sum(r[i] for r in rationales)
-        majority.append(1 if votes >= (num_annotators / 2) else 0)
+        labels.append(1 if votes >= 1 else 0)
 
-    return majority
+    return labels
 
 
 def split_data(data, seed=42):
@@ -205,20 +204,6 @@ def collate_fn(batch):
         "input_ids": encoding["input_ids"],
         "attention_mask": encoding["attention_mask"],
         "labels": aligned_labels,
+        "word_ids": [encoding.word_ids(batch_index=i) for i in range(batch_size)],
+        "tokens": tokens,
     }
-
-
-# TODO determine if we want this
-def majority_vote_rationales(rationales: list[list[int]]) -> list[int]:
-    if not rationales:
-        return []
-
-    num_annotators = len(rationales)
-    token_len = len(rationales[0])
-
-    majority = []
-    for i in range(token_len):
-        votes = sum(r[i] for r in rationales)
-        majority.append(1 if votes >= (num_annotators / 2) else 0)
-
-    return majority

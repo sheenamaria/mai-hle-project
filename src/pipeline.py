@@ -7,11 +7,12 @@ import json
 def run_pipeline():
 
     for exp_id, exp_config in experiments_task_1.items():
+
         # Preprocessing and creating data loaders
         data_loaders = preprocess(strategy=exp_config["preprocessing"])
-        train_loader = data_loaders["train"]  # 448 pairs
-        val_loader = data_loaders["val"]  # 128 pairs
-        test_loader = data_loaders["test"]  # 65 pairs
+        train_loader = data_loaders["train"]
+        val_loader = data_loaders["val"]
+        test_loader = data_loaders["test"]
 
         # Task 1: Determine offensive tokens
         perform_task_1(
@@ -22,13 +23,20 @@ def run_pipeline():
             test_loader=test_loader,
         )
 
+    # Determine best task 1 config (based on F1 score)
     best_exp_id, best_exp_config = find_best_task_1_experiment()
-
     print(f"Best Task 1 exp {best_exp_id}: {best_exp_config}")
 
     # Task 2: Generate new tokens to replace the offensive tokens
-
-    # perform_task_2(strategy=config["approach_2"])
+    for exp_id, exp_config in experiments_task_2.items():
+        perform_task_2(
+            config=exp_config,
+            strategy=exp_config["strategy"],
+            train_loader=train_loader,
+            val_loader=val_loader,
+            test_loader=test_loader,
+            best_exp_config=best_exp_config,
+        )
 
 
 def find_best_task_1_experiment():

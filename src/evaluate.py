@@ -5,6 +5,8 @@ from sklearn.metrics import (
     accuracy_score,
     confusion_matrix,
 )
+from difflib import SequenceMatcher
+
 
 from src.config import RESULTS_DIR
 
@@ -68,5 +70,76 @@ def evaluate_task_1(model, test_loader, exp_id: int):
         json.dump(metrics, f, indent=2)
 
     print(f"[Task 1] Evaluation results saved to {output_path}")
+
+    return metrics
+
+
+def evaluate_task_2(outputs, exp_id: int):
+    """
+    Evaluate Task 2 text generation outputs.
+
+    outputs: List[Dict] with keys:
+        - "original": str
+        - "rewritten": str
+    """
+
+    num_examples = len(outputs)
+
+    changed_ratios = []
+    length_ratios = []
+    empty_outputs = 0
+
+    for item in outputs:
+        original = item["original"].strip()
+        rewritten = item["rewritten"].strip()
+
+        if not rewritten:
+            empty_outputs += 1
+            continue
+
+        # --- Token-level change ratio ---
+        orig_tokens = original.split()
+        rew_tokens = rewritten.split()
+
+        matcher = SequenceMatcher(None, orig_tokens, rew_tokens)
+        similarity = matcher.ratio()  # ∈ [0,1]
+        change_ratio = 1.0 - similarity
+
+        changed_ratios.append(change_ratio)
+
+        # --- Length ratio ---
+        if len(orig_tokens) > 0:
+            length_ratios.append(len(rew_tokens) / len(orig_tokens))
+
+    metrics = {
+        "counts": {
+            "num_examples": num_examples,
+            "empty_outputs": empty_outputs,
+        },
+        "change_metrics": {
+            "avg_change_ratio": (
+                sum(changed_ratios) / len(changed_ratios) if changed_ratios else 0.0
+            ),
+            "min_change_ratio": min(changed_ratios) if changed_ratios else 0.0,
+            "max_change_ratio": max(changed_ratios) if changed_ratios else 0.0,
+        },
+        "length_metrics": {
+            "avg_length_ratio": (
+                sum(length_ratios) / len(length_ratios) if length_ratios else 0.0
+            ),
+            "min_length_ratio": min(length_ratios) if length_ratios else 0.0,
+            "max_length_ratio": max(length_ratios) if length_ratios else 0.0,
+        },
+    }
+
+    # --- Save results ---
+    output_dir = RESULTS_DIR / "task_2" / f"exp_{str(exp_id)}"
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    output_path = output_dir / "metrics.json"
+    with output_path.open("w", encoding="utf-8") as f:
+        json.dump(metrics, f, indent=2)
+
+    print(f"[Task 2] Evaluation metrics saved to {output_path}")
 
     return metrics

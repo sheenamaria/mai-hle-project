@@ -2,16 +2,16 @@ import torch
 import torch.nn as nn
 from transformers import AutoModel
 
-from src.models.token_classifier_base import TokenClassifierBase
+from src.models.task_1.task1_base import Task1Classifier
 
 
-class FrozenTransformerTokenClassifier(TokenClassifierBase):
+class FrozenTransformerTokenClassifier(Task1Classifier):
     def __init__(self, model_name="bert-base-uncased"):
         super().__init__()
 
         self.encoder = AutoModel.from_pretrained(model_name)
 
-        # 🔒 Freeze encoder
+        # Freeze encoder
         for param in self.encoder.parameters():
             param.requires_grad = False
 

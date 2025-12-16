@@ -32,3 +32,5 @@ def train_model(model, train_loader, val_loader, epochs=10, lr=1e-3):
 
         avg_loss = total_loss / num_batches
         print(f"Epoch {epoch+1} | Avg train loss: {avg_loss:.4f}")
+
+    return model
