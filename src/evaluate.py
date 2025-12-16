@@ -14,7 +14,7 @@ from src.config import RESULTS_DIR
 @torch.no_grad()
 def evaluate_task_1(model, test_loader, exp_id: int):
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = torch.device("mps" if torch.mps.is_available() else "cpu")
     model.to(device)
     model.eval()
 

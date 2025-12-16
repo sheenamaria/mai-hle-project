@@ -4,7 +4,7 @@ import torch
 def train_model(model, train_loader, val_loader, epochs=10, lr=1e-3):
     # TODO hyperparameter tuning with val_loader
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = torch.device("mps" if torch.mps.is_available() else "cpu")
     model.to(device)
 
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)

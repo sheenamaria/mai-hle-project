@@ -94,7 +94,7 @@ def get_trained_task_1_model(best_exp_config):
 
 @torch.no_grad()
 def predict_word_labels(model, dataloader, threshold=0.5):
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = torch.device("mps" if torch.mps.is_available() else "cpu")
     model.to(device)
     model.eval()
 
