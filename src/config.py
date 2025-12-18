@@ -17,31 +17,40 @@ MODEL_DIR = PROJECT_DIR / "models"
 # EXPERIMENT CONFIGS
 # ------------------------------------------------------------
 
+# When you run main.py all of the following experiments are executed -> If you want to avoid running an experiment simply comment it out.
+
 experiments_task_1 = {
     0: {
         "id": 0,
-        "preprocessing": None,
         "strategy": "frozen_transformer",
-        "param_grid": {"lr": [1e-4], "optimizer": ["adam"]},
-        "postprocessing": None,
+        "param_grid": {
+            "lr": [1e-4, 3e-4, 1e-3],
+            "pos_weight": [1.0, 5.0],
+            "weight_decay": [0.0, 0.01],
+        },
     },
-    1: {
-        "id": 1,
-        "preprocessing": None,
-        "strategy": "frozen_transformer",
-        "param_grid": {"lr": [1e-4], "optimizer": ["adam"]},
-        "postprocessing": None,
-    },
-    2: {
-        "id": 2,
-        "preprocessing": None,
-        "strategy": "frozen_transformer",
-        "param_grid": {"lr": [5e-4], "optimizer": ["adam"]},
-        "postprocessing": None,
-    },
+    # TODO define more task 1 experiments, like this:
+    #    1: {
+    #     "id": 1,                                                          # give it an id
+    #     "strategy": "",                                                   # define the token classification model
+    #     "param_grid": {},        # define the parameter grid for the hyperparameter search
+    # },
 }
 
-
 experiments_task_2 = {
-    0: {"id": 0, "preprocessing": "standard", "strategy": "mask_rewrite"}
+    0: {
+        "id": 0,
+        "preprocessing": None,
+        "strategy": "mask_rewrite",
+        "prompt": "xyz",
+        "postprocessing": None,
+    },
+    # TODO define more task 2 experiments, like this:
+    #    1: {
+    #     "id": 1,                                                          # give it an id
+    #     "preprocessing": None,                                            # define the preprocessing strategy (None means there is no model specific preprocessing required)
+    #     "strategy": "MODEL",                                              # define the text generation model
+    #     "prompt": "PROMPT used for that model",                           # define the prompt used for that model
+    #     "postprocessing": None,                                           # define the postprocessing strategy (None means there is no model specific postprocessing required) e.g. stripping </s>
+    # },
 }

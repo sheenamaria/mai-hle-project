@@ -12,7 +12,7 @@ class MaskRewriteGenerator(Task2Generator):
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
         self.model = AutoModelForSeq2SeqLM.from_pretrained(model_name)
 
-        device = torch.device("mps" if torch.mps.is_available() else "cpu")
+        self.device = torch.device("mps" if torch.mps.is_available() else "cpu")
         self.model.to(self.device)
         self.model.eval()
 

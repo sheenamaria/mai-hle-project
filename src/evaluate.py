@@ -74,6 +74,28 @@ def evaluate_task_1(model, test_loader, exp_id: int):
     return metrics
 
 
+def evaluate_task_1_on_val(model, val_loader):
+    device = next(model.parameters()).device
+    model.eval()
+
+    total_loss = 0.0
+    num_batches = 0
+
+    with torch.no_grad():
+        for batch in val_loader:
+            input_ids = batch["input_ids"].to(device)
+            attention_mask = batch["attention_mask"].to(device)
+            labels = batch["labels"].to(device)
+
+            logits = model(input_ids, attention_mask)
+            loss = model.compute_loss(logits, labels, attention_mask)
+
+            total_loss += loss.item()
+            num_batches += 1
+
+    return total_loss / num_batches
+
+
 def evaluate_task_2(outputs, exp_id: int):
     num_examples = len(outputs)
 
