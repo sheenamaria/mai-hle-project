@@ -1,4 +1,4 @@
-from src.preprocess import preprocess
+from src.preprocess import load_data
 from src.tasks import perform_task_1, perform_task_2
 from src.config import RESULTS_DIR, experiments_task_1, experiments_task_2
 import json
@@ -8,8 +8,7 @@ def run_pipeline():
 
     for exp_id, exp_config in experiments_task_1.items():
         # Preprocessing and creating data loaders
-        exp_config.get("preprocessing", None)
-        data_loaders = preprocess(exp_config.get("preprocessing", None))
+        data_loaders = load_data()
         train_loader = data_loaders["train"]
         val_loader = data_loaders["val"]
         test_loader = data_loaders["test"]

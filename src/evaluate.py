@@ -7,7 +7,6 @@ from sklearn.metrics import (
 )
 from difflib import SequenceMatcher
 
-
 from src.config import RESULTS_DIR
 
 
@@ -37,7 +36,7 @@ def evaluate_task_1(model, test_loader, exp_id: int):
         all_preds.extend(preds[mask].cpu().tolist())
         all_labels.extend(labels[mask].cpu().tolist())
 
-    # --- Metrics ---
+    # Metrics
     precision, recall, f1, _ = precision_recall_fscore_support(
         all_labels,
         all_preds,
@@ -61,7 +60,7 @@ def evaluate_task_1(model, test_loader, exp_id: int):
         "fn": int(fn),
     }
 
-    # --- Save results ---
+    # Save results
     output_dir = RESULTS_DIR / "task_1" / f"exp_{str(exp_id)}"
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -111,17 +110,17 @@ def evaluate_task_2(outputs, exp_id: int):
             empty_outputs += 1
             continue
 
-        # --- Token-level change ratio ---
+        # Token-level change ratio
         orig_tokens = original.split()
         rew_tokens = rewritten.split()
 
         matcher = SequenceMatcher(None, orig_tokens, rew_tokens)
-        similarity = matcher.ratio()  # ∈ [0,1]
+        similarity = matcher.ratio()
         change_ratio = 1.0 - similarity
 
         changed_ratios.append(change_ratio)
 
-        # --- Length ratio ---
+        # Length ratio
         if len(orig_tokens) > 0:
             length_ratios.append(len(rew_tokens) / len(orig_tokens))
 
@@ -146,14 +145,29 @@ def evaluate_task_2(outputs, exp_id: int):
         },
     }
 
-    # --- Save results ---
+    # Save results
     output_dir = RESULTS_DIR / "task_2" / f"exp_{str(exp_id)}"
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    output_path = output_dir / "metrics.json"
-    with output_path.open("w", encoding="utf-8") as f:
+    metrics_path = output_dir / "metrics.json"
+    with metrics_path.open("w", encoding="utf-8") as f:
         json.dump(metrics, f, indent=2)
 
-    print(f"[Task 2] Evaluation metrics saved to {output_path}")
+    # Save rewrites for inspection
+    rewrites_path = output_dir / "rewrites.txt"
+    with rewrites_path.open("w", encoding="utf-8") as f:
+        for i, item in enumerate(outputs):
+            original = item["original"].strip()
+            rewritten = item["rewritten"].strip()
+
+            f.write(f"===== EXAMPLE {i} =====\n")
+            f.write("ORIGINAL:\n")
+            f.write(original + "\n\n")
+            f.write("REWRITTEN:\n")
+            f.write(rewritten if rewritten else "[EMPTY OUTPUT]")
+            f.write("\n\n")
+
+    print(f"[Task 2] Evaluation metrics saved to {metrics_path}")
+    print(f"[Task 2] Rewrites saved to {rewrites_path}")
 
     return metrics

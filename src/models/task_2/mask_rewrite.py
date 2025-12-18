@@ -49,8 +49,6 @@ class MaskRewriteGenerator(Task2Generator):
 
         generated = self.tokenizer.decode(outputs[0], skip_special_tokens=False)
 
-        generated = generated.replace("</s>", "").strip()
-
         return self._fill_spans(masked_text, generated)
 
     def _fill_spans(self, masked_text, generated):

@@ -33,7 +33,7 @@ experiments_task_1 = {
     #    1: {
     #     "id": 1,                                                          # give it an id
     #     "strategy": "",                                                   # define the token classification model
-    #     "param_grid": {},        # define the parameter grid for the hyperparameter search
+    #     "param_grid": {},                                                 # define the parameter grid for the hyperparameter search
     # },
 }
 
@@ -42,15 +42,19 @@ experiments_task_2 = {
         "id": 0,
         "preprocessing": None,
         "strategy": "mask_rewrite",
-        "prompt": "xyz",
         "postprocessing": None,
     },
+    1: {
+        "id": 1,
+        "preprocessing": None,
+        "strategy": "mask_rewrite",
+        "postprocessing": "strip</s>",
+    },
     # TODO define more task 2 experiments, like this:
-    #    1: {
-    #     "id": 1,                                                          # give it an id
+    #    2: {
+    #     "id": 2,                                                          # give it an id
     #     "preprocessing": None,                                            # define the preprocessing strategy (None means there is no model specific preprocessing required)
     #     "strategy": "MODEL",                                              # define the text generation model
-    #     "prompt": "PROMPT used for that model",                           # define the prompt used for that model
     #     "postprocessing": None,                                           # define the postprocessing strategy (None means there is no model specific postprocessing required) e.g. stripping </s>
     # },
 }
