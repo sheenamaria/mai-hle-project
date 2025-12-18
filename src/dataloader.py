@@ -78,7 +78,41 @@ def create_data_loaders(strategy: str, filtered_posts: list, batch_size=8):
 tokenizer = AutoTokenizer.from_pretrained("bert-base-uncased")
 
 
+# TODO determine if we want this
+def get_token_labels(rationales: list[list[int]]) -> list[int]:
+    if not rationales:
+        return []
+
+    token_len = len(rationales[0])
+
+    labels = []
+    for i in range(token_len):
+        votes = sum(r[i] for r in rationales)
+        labels.append(1 if votes >= 1 else 0)
+
+    return labels
+
+
+def split_data(data, seed=42):
+    random.seed(seed)
+    random.shuffle(data)
+
+    n = len(data)
+    train_end = int(0.7 * n)
+    val_end = int(0.9 * n)
+
+    train = data[:train_end]
+    val = data[train_end:val_end]
+    test = data[val_end:]
+
+    return train, val, test
+
+
+tokenizer = AutoTokenizer.from_pretrained("bert-base-uncased")
+
+
 def collate_fn(batch):
+
     tokens = [ex["input"] for ex in batch]
     labels = [ex["label"] for ex in batch]
 
@@ -117,36 +151,6 @@ def collate_fn(batch):
         "input_ids": encoding["input_ids"],
         "attention_mask": encoding["attention_mask"],
         "labels": aligned_labels,
+        "word_ids": [encoding.word_ids(batch_index=i) for i in range(batch_size)],
+        "tokens": tokens,
     }
-
-
-def get_token_labels(rationales: list[list[int]]) -> list[int]:
-    if not rationales:
-        return []
-
-    token_len = len(rationales[0])
-
-    labels = []
-    for i in range(token_len):
-        votes = sum(r[i] for r in rationales)
-        labels.append(1 if votes >= 1 else 0)
-
-    return labels
-
-
-def split_data(data, seed=42):
-    random.seed(seed)
-    random.shuffle(data)
-
-    n = len(data)
-    train_end = int(0.7 * n)
-    val_end = int(0.9 * n)
-
-    train = data[:train_end]
-    val = data[train_end:val_end]
-    test = data[val_end:]
-
-    return train, val, test
-
-
-tokenizer = AutoTokenizer.from_pretrained("bert-base-uncased")
