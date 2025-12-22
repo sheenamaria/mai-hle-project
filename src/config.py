@@ -22,19 +22,14 @@ MODEL_DIR = PROJECT_DIR / "models"
 experiments_task_1 = {
     0: {
         "id": 0,
-        "strategy": "frozen_transformer",
+        "strategy": "bert-base-uncased",
         "param_grid": {
-            "lr": [1e-4, 3e-4, 1e-3],
-            "pos_weight": [1.0, 5.0],
-            "weight_decay": [0.0, 0.01],
+            "lr": [1e-3],  # [1e-4, 3e-4, 1e-3]
+            "pos_weight": [5.0],  # [1.0, 5.0, 10],
+            "unfreeze_layers": [1],  # [0, 1],
+            "aggregation": ["first", "or", "max_prob", "mean_prob"],
         },
     },
-    # TODO define more task 1 experiments, like this:
-    #    1: {
-    #     "id": 1,                                                          # give it an id
-    #     "strategy": "",                                                   # define the token classification model
-    #     "param_grid": {},                                                 # define the parameter grid for the hyperparameter search
-    # },
 }
 
 experiments_task_2 = {

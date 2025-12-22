@@ -1,7 +1,7 @@
 from torch.utils.data import DataLoader
 import torch
 
-from src.models.task_1.frozen_transformer import FrozenTransformerTokenClassifier
+from src.models.task_1.bert_base_uncased import FrozenBertBaseUncasedTokenClassifier
 from src.models.task_2.mask_rewrite import MaskRewriteGenerator
 
 from src.trainer import train_model, get_best_hyperparams
@@ -40,7 +40,8 @@ def perform_task_1(config, strategy, train_loader, val_loader, test_loader):
     # Final training
     model = get_task_1_model(
         strategy,
-        pos_weight=best_params.get("pos_weight", 1.0),
+        pos_weight=best_params["pos_weight"],
+        unfreeze_layers=best_params["unfreeze_layers"],
     )
 
     model = train_model(
@@ -49,7 +50,6 @@ def perform_task_1(config, strategy, train_loader, val_loader, test_loader):
         val_loader=val_loader,
         epochs=10,
         lr=best_params["lr"],
-        weight_decay=best_params.get("weight_decay", 0.0),
     )
 
     # Save model
@@ -58,7 +58,7 @@ def perform_task_1(config, strategy, train_loader, val_loader, test_loader):
     torch.save(model.state_dict(), model_dir / "model.pt")
 
     # Evaluation task 1
-    evaluate_task_1(model, test_loader, config["id"])
+    evaluate_task_1(model, test_loader, config["id"], best_params["aggregation"])
 
 
 def perform_task_2(

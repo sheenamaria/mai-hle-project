@@ -4,14 +4,14 @@ from src.config import RAW_DATA_DIR
 from src.dataloader import create_data_loaders
 
 
-def load_data() -> None:
+def load_data(strategy) -> None:
     path = RAW_DATA_DIR / "dataset.json"
     with path.open("r", encoding="utf-8") as f:
         raw_data = json.load(f)
         all_posts = list(raw_data.values())
         filtered_posts = [post for post in all_posts if filter_posts(post)]
 
-    return create_data_loaders("standard", filtered_posts)
+    return create_data_loaders(strategy, filtered_posts)
 
 
 # Filter such that the post ONLY has the target Women

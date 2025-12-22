@@ -17,9 +17,6 @@ class PostDataset:
 
 def create_data_loaders(strategy: str, filtered_posts: list, batch_size=8):
 
-    if strategy != "standard":
-        raise ValueError(f"Unknown dataloader strategy: {strategy}")
-
     examples = []
 
     for post in filtered_posts:
@@ -47,25 +44,27 @@ def create_data_loaders(strategy: str, filtered_posts: list, batch_size=8):
     val_dataset = PostDataset(val_data)
     test_dataset = PostDataset(test_data)
 
+    collate = make_collate_fn(strategy)
+
     train_loader = DataLoader(
         train_dataset,
         batch_size=batch_size,
         shuffle=True,
-        collate_fn=collate_fn,
+        collate_fn=collate,
     )
 
     val_loader = DataLoader(
         val_dataset,
         batch_size=batch_size,
         shuffle=False,
-        collate_fn=collate_fn,
+        collate_fn=collate,
     )
 
     test_loader = DataLoader(
         test_dataset,
         batch_size=batch_size,
         shuffle=False,
-        collate_fn=collate_fn,
+        collate_fn=collate,
     )
 
     return {
@@ -75,10 +74,6 @@ def create_data_loaders(strategy: str, filtered_posts: list, batch_size=8):
     }
 
 
-tokenizer = AutoTokenizer.from_pretrained("bert-base-uncased")
-
-
-# TODO determine if we want this
 def get_token_labels(rationales: list[list[int]]) -> list[int]:
     if not rationales:
         return []
@@ -108,49 +103,53 @@ def split_data(data, seed=42):
     return train, val, test
 
 
-tokenizer = AutoTokenizer.from_pretrained("bert-base-uncased")
+def make_collate_fn(strategy: str):
+    tokenizer = get_tokenizer(strategy)
+
+    def collate_fn(batch):
+        tokens = [ex["input"] for ex in batch]
+        labels = [ex["label"] for ex in batch]
+
+        encoding = tokenizer(
+            tokens,
+            is_split_into_words=True,
+            padding=True,
+            truncation=True,
+            return_tensors="pt",
+        )
+
+        batch_size, seq_len = encoding["input_ids"].shape
+
+        aligned_labels = torch.full(
+            (batch_size, seq_len),
+            fill_value=-100,
+            dtype=torch.long,
+        )
+
+        for i in range(batch_size):
+            word_ids = encoding.word_ids(batch_index=i)
+            prev_word_id = None
+
+            for j, word_id in enumerate(word_ids):
+                if word_id is None:
+                    continue
+
+                # assign label only to first subtoken
+                if word_id != prev_word_id:
+                    aligned_labels[i, j] = labels[i][word_id]
+
+                prev_word_id = word_id
+
+        return {
+            "input_ids": encoding["input_ids"],
+            "attention_mask": encoding["attention_mask"],
+            "labels": aligned_labels,
+            "word_ids": [encoding.word_ids(batch_index=i) for i in range(batch_size)],
+            "tokens": tokens,
+        }
+
+    return collate_fn
 
 
-def collate_fn(batch):
-
-    tokens = [ex["input"] for ex in batch]
-    labels = [ex["label"] for ex in batch]
-
-    encoding = tokenizer(
-        tokens,
-        is_split_into_words=True,
-        padding=True,
-        truncation=True,
-        return_tensors="pt",
-        return_offsets_mapping=True,
-    )
-
-    batch_size, seq_len = encoding["input_ids"].shape
-
-    aligned_labels = torch.full(
-        (batch_size, seq_len),
-        fill_value=-100,  # ignored in loss
-        dtype=torch.long,
-    )
-
-    for i in range(batch_size):
-        word_ids = encoding.word_ids(batch_index=i)
-
-        prev_word_id = None
-        for j, word_id in enumerate(word_ids):
-            if word_id is None:
-                continue
-
-            # Assign label only to the FIRST subword
-            if word_id != prev_word_id:
-                aligned_labels[i, j] = labels[i][word_id]
-
-            prev_word_id = word_id
-
-    return {
-        "input_ids": encoding["input_ids"],
-        "attention_mask": encoding["attention_mask"],
-        "labels": aligned_labels,
-        "word_ids": [encoding.word_ids(batch_index=i) for i in range(batch_size)],
-        "tokens": tokens,
-    }
+def get_tokenizer(strategy: str):
+    return AutoTokenizer.from_pretrained(strategy)

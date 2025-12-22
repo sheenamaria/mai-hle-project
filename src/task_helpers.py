@@ -1,14 +1,14 @@
 import torch
 
-from src.models.task_1.frozen_transformer import FrozenTransformerTokenClassifier
+from src.models.task_1.bert_base_uncased import FrozenBertBaseUncasedTokenClassifier
 from src.models.task_2.mask_rewrite import MaskRewriteGenerator
 
 from src.config import MODEL_DIR
 
 
 def get_task_1_model(strategy, **model_kwargs):
-    if strategy == "frozen_transformer":
-        model = FrozenTransformerTokenClassifier(**model_kwargs)
+    if strategy == "bert-base-uncased":
+        model = FrozenBertBaseUncasedTokenClassifier(**model_kwargs)
 
     elif strategy == "":
         raise NotImplementedError("Not implemented yet")

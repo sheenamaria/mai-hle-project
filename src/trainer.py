@@ -11,7 +11,6 @@ def train_model(
     val_loader,
     epochs,
     lr,
-    weight_decay,
 ):
     device = torch.device("mps" if torch.mps.is_available() else "cpu")
     model.to(device)
@@ -19,7 +18,6 @@ def train_model(
     optimizer = torch.optim.AdamW(
         model.parameters(),
         lr=lr,
-        weight_decay=weight_decay,
     )
 
     for epoch in range(epochs):
@@ -51,7 +49,7 @@ def get_best_hyperparams(
     eval_fn,
     search_epochs=5,
 ):
-    best_score = math.inf
+    best_score = -math.inf
     best_params = None
 
     all_results = []
@@ -62,19 +60,18 @@ def get_best_hyperparams(
 
         model = model_factory(
             strategy,
-            pos_weight=params.get("pos_weight", 1.0),
+            pos_weight=params["pos_weight"],
+            unfreeze_layers=params["unfreeze_layers"],
         )
-
         model = train_fn(
             model,
             train_loader,
             val_loader,
             epochs=search_epochs,
             lr=params["lr"],
-            weight_decay=params.get("weight_decay", 0.0),
         )
 
-        val_score = eval_fn(model, val_loader)
+        val_score = eval_fn(model, val_loader, aggregation=params["aggregation"])
 
         # Store result
         result = {
@@ -83,7 +80,7 @@ def get_best_hyperparams(
         }
         all_results.append(result)
 
-        if val_score < best_score:
+        if val_score > best_score:
             best_score = val_score
             best_params = params
 

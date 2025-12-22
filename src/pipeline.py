@@ -8,7 +8,7 @@ def run_pipeline():
 
     for exp_id, exp_config in experiments_task_1.items():
         # Preprocessing and creating data loaders
-        data_loaders = load_data()
+        data_loaders = load_data(exp_config["strategy"])
         train_loader = data_loaders["train"]
         val_loader = data_loaders["val"]
         test_loader = data_loaders["test"]

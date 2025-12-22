@@ -5,8 +5,10 @@ from transformers import AutoModel
 from src.models.task_1.task1_base import Task1Classifier
 
 
-class FrozenTransformerTokenClassifier(Task1Classifier):
-    def __init__(self, model_name="bert-base-uncased", pos_weight=1.0):
+class FrozenBertBaseUncasedTokenClassifier(Task1Classifier):
+    def __init__(
+        self, model_name="bert-base-uncased", pos_weight=1.0, unfreeze_layers: int = 0
+    ):
         super().__init__()
 
         self.encoder = AutoModel.from_pretrained(model_name)
@@ -14,6 +16,11 @@ class FrozenTransformerTokenClassifier(Task1Classifier):
         # Freeze encoder
         for param in self.encoder.parameters():
             param.requires_grad = False
+
+        if unfreeze_layers > 0:
+            for layer in self.encoder.encoder.layer[-unfreeze_layers:]:
+                for param in layer.parameters():
+                    param.requires_grad = True
 
         hidden_size = self.encoder.config.hidden_size
         self.classifier = nn.Linear(hidden_size, 1)
