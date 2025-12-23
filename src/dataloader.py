@@ -83,7 +83,7 @@ def get_token_labels(rationales: list[list[int]]) -> list[int]:
     labels = []
     for i in range(token_len):
         votes = sum(r[i] for r in rationales)
-        labels.append(1 if votes >= 1 else 0)
+        labels.append(1 if votes >= 2 else 0)
 
     return labels
 

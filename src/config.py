@@ -25,9 +25,19 @@ experiments_task_1 = {
         "strategy": "bert-base-uncased",
         "param_grid": {
             "lr": [1e-3],  # [1e-4, 3e-4, 1e-3]
-            "pos_weight": [5.0],  # [1.0, 5.0, 10],
+            "pos_weight": [5.0],  # [1, 3, 5, 7]
+            "unfreeze_layers": [1],  # [0, 1]
+            "aggregation": ["max_prob"],  # ["first", "or", "max_prob", "mean_prob"]
+        },
+    },
+    1: {
+        "id": 1,
+        "strategy": "unitary/toxic-bert",
+        "param_grid": {
+            "lr": [1e-3],  # [1e-4, 3e-4, 1e-3]
+            "pos_weight": [5.0],  # [1, 3, 5, 7]
             "unfreeze_layers": [1],  # [0, 1],
-            "aggregation": ["first", "or", "max_prob", "mean_prob"],
+            "aggregation": ["max_prob"],  # ["first", "or", "max_prob", "mean_prob"]
         },
     },
 }

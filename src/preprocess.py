@@ -29,3 +29,21 @@ def filter_posts(post: dict) -> bool:
             return True
 
     return False
+
+
+# def filter_posts(post: dict) -> bool:
+#     annotators = post.get("annotators", [])
+#     if not annotators:
+#         return False
+
+#     targets = [annotator.get("target") for annotator in annotators]
+
+#     # Case 1: all annotators say ["Women"]
+#     if all(t == ["Women"] for t in targets):
+#         return True
+
+#     # Case 2: all annotators say [None]
+#     if all(t == [None] for t in targets):
+#         return True
+
+#     return False
