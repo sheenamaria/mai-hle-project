@@ -1,49 +1,68 @@
 from pathlib import Path
 import json
-from src.config import RAW_DATA_DIR
+from src.config import RAW_DATA_DIR, RESULTS_DIR
 from src.dataloader import create_data_loaders
+from src.analysis import save_annotator_agreement_statistics
 
 
-def load_data(strategy) -> None:
+import json
+
+
+def load_data(strategy, ng_keep_prob) -> None:
     path = RAW_DATA_DIR / "dataset.json"
     with path.open("r", encoding="utf-8") as f:
         raw_data = json.load(f)
         all_posts = list(raw_data.values())
-        filtered_posts = [post for post in all_posts if filter_posts(post)]
 
-    return create_data_loaders(strategy, filtered_posts)
+    # Counters
+    total_posts = len(all_posts)
+    women_only_posts = 0
+    women_none_mixed_posts = 0
+    none_only_posts = 0
+    filtered_posts = []
 
+    for post in all_posts:
+        annotators = post.get("annotators", [])
+        rationales = post.get("rationales", [])
 
-# Filter such that the post ONLY has the target Women
-def filter_posts(post: dict) -> bool:
-    women_only_count = 0
+        if not annotators:
+            continue
 
-    for annotator in post.get("annotators", []):
-        targets = annotator.get("target", [])
+        targets = [annotator.get("target") for annotator in annotators]
 
-        # Must be exactly ["Women"]
-        if targets == ["Women"]:
-            women_only_count += 1
+        if all(t == ["Women"] for t in targets):
+            if not rationales:
+                continue
+            else:
+                women_only_posts += 1
+                filtered_posts.append(post)
 
-        if women_only_count >= 2:
-            return True
+        elif any(t == ["Women"] for t in targets) and all(
+            t in (["Women"], ["None"]) for t in targets
+        ):
+            if not rationales:
+                continue
+            else:
+                women_none_mixed_posts += 1
+                filtered_posts.append(post)
 
-    return False
+        elif all(t == ["None"] for t in targets):
+            none_only_posts += 1
+            filtered_posts.append(post)
 
+    save_annotator_agreement_statistics(filtered_posts)
 
-# def filter_posts(post: dict) -> bool:
-#     annotators = post.get("annotators", [])
-#     if not annotators:
-#         return False
+    # Save statistics
+    results = {
+        "total_posts": total_posts,
+        "all_annotators_target_women": women_only_posts,
+        "women_none_mixed_posts": women_none_mixed_posts,
+        "all_annotators_target_none": none_only_posts,
+        "filtered_posts_total": len(filtered_posts),
+    }
 
-#     targets = [annotator.get("target") for annotator in annotators]
+    results_path = RESULTS_DIR / "post_filtering.json"
+    with results_path.open("w", encoding="utf-8") as f:
+        json.dump(results, f, indent=2)
 
-#     # Case 1: all annotators say ["Women"]
-#     if all(t == ["Women"] for t in targets):
-#         return True
-
-#     # Case 2: all annotators say [None]
-#     if all(t == [None] for t in targets):
-#         return True
-
-#     return False
+    return create_data_loaders(strategy, filtered_posts, ng_keep_prob)

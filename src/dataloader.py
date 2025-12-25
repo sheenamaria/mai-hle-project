@@ -2,6 +2,9 @@ import random
 import torch
 from transformers import AutoTokenizer
 from torch.utils.data import DataLoader
+import json
+from src.config import RESULTS_DIR
+from src.analysis import save_label_statistics
 
 
 class PostDataset:
@@ -15,18 +18,28 @@ class PostDataset:
         return self.data[idx]
 
 
-def create_data_loaders(strategy: str, filtered_posts: list, batch_size=8):
+def create_data_loaders(
+    strategy: str, filtered_posts: list, ng_keep_prob=0.25, batch_size=8
+):
+
+    SAMPLING_SEED = 42
+    random.seed(SAMPLING_SEED)
 
     examples = []
 
     for post in filtered_posts:
         tokens = post.get("post_tokens", [])
+        annotators = post.get("annotators", [])
+        targets = [annotator.get("target") for annotator in annotators]
         rationales = post.get("rationales", [])
 
-        if not tokens or not rationales:
+        if not tokens or not annotators or not targets:
             continue
 
-        label = get_token_labels(rationales)
+        if not rationales and all(t == ["None"] for t in targets):
+            label = [0.0] * len(tokens)
+        else:
+            label = get_token_labels_soft(annotators, targets, rationales)
 
         if len(tokens) != len(label):
             continue
@@ -38,9 +51,36 @@ def create_data_loaders(strategy: str, filtered_posts: list, batch_size=8):
             }
         )
 
+    print(f"Total examples after sampling: {len(examples)} / {len(filtered_posts)}")
+
     train_data, val_data, test_data = split_data(examples)
 
-    train_dataset = PostDataset(train_data)
+    sampled_train_data = []
+
+    for post in train_data:
+        labels = post["label"]
+        has_positive = any(l > 0.0 for l in labels)
+
+        if has_positive:
+            sampled_train_data.append(post)
+        else:
+            if random.random() <= ng_keep_prob:
+                sampled_train_data.append(post)
+
+    print(
+        f"Train examples after sampling: "
+        f"{len(sampled_train_data)} / {len(train_data)}"
+    )
+
+    save_label_statistics(
+        all_posts=examples,
+        train_posts=sampled_train_data,
+        val_posts=val_data,
+        test_posts=test_data,
+        ng_keep_prob=ng_keep_prob,
+    )
+
+    train_dataset = PostDataset(sampled_train_data)
     val_dataset = PostDataset(val_data)
     test_dataset = PostDataset(test_data)
 
@@ -74,16 +114,27 @@ def create_data_loaders(strategy: str, filtered_posts: list, batch_size=8):
     }
 
 
-def get_token_labels(rationales: list[list[int]]) -> list[int]:
-    if not rationales:
-        return []
-
+def get_token_labels_soft(
+    annotators: list[dict], targets: list[list[str]], rationales: list[list[int]]
+) -> list[float]:
+    num_annotators = len(annotators)
     token_len = len(rationales[0])
+
+    # if (
+    #     any(t == ["Women"] for t in targets)
+    #     and all(t in (["Women"], ["None"]) for t in targets)
+    #     and num_annotators != len(rationales)
+    # ):
+    #     missing = num_annotators - len(rationales)
+
+    #     if missing > 0:
+    #         zero_rationale = [0] * token_len
+    #         rationales.extend([zero_rationale] * missing)
 
     labels = []
     for i in range(token_len):
         votes = sum(r[i] for r in rationales)
-        labels.append(1 if votes >= 2 else 0)
+        labels.append(votes / num_annotators)
 
     return labels
 
@@ -122,30 +173,28 @@ def make_collate_fn(strategy: str):
 
         aligned_labels = torch.full(
             (batch_size, seq_len),
-            fill_value=-100,
-            dtype=torch.long,
+            fill_value=-100.0,
+            dtype=torch.float,
         )
+
+        all_word_ids = []
 
         for i in range(batch_size):
             word_ids = encoding.word_ids(batch_index=i)
-            prev_word_id = None
+            all_word_ids.append(word_ids)
 
             for j, word_id in enumerate(word_ids):
                 if word_id is None:
                     continue
 
-                # assign label only to first subtoken
-                if word_id != prev_word_id:
-                    aligned_labels[i, j] = labels[i][word_id]
-
-                prev_word_id = word_id
+                aligned_labels[i, j] = labels[i][word_id]
 
         return {
             "input_ids": encoding["input_ids"],
             "attention_mask": encoding["attention_mask"],
             "labels": aligned_labels,
-            "word_ids": [encoding.word_ids(batch_index=i) for i in range(batch_size)],
             "tokens": tokens,
+            "word_ids": all_word_ids,
         }
 
     return collate_fn

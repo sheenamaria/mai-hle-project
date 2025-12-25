@@ -5,6 +5,7 @@ from src.evaluate import (
     evaluate_task_1,
     evaluate_task_2,
     evaluate_task_1_on_val,
+    evaluate_task_1_on_val_hard,
 )
 from src.task_helpers import (
     get_task_1_model,
@@ -36,7 +37,6 @@ def perform_task_1(config, strategy, train_loader, val_loader, test_loader):
     # Final training
     model = get_task_1_model(
         strategy,
-        pos_weight=best_params["pos_weight"],
         unfreeze_layers=best_params["unfreeze_layers"],
     )
 
@@ -48,13 +48,36 @@ def perform_task_1(config, strategy, train_loader, val_loader, test_loader):
         lr=best_params["lr"],
     )
 
+    thresholds = [0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7]
+
+    best_threshold = None
+    best_f1 = -1
+
+    for t in thresholds:
+        f1 = evaluate_task_1_on_val_hard(
+            model,
+            val_loader,
+            aggregation=best_params["aggregation"],
+            threshold=t,
+        )
+
+        print(f"threshold={t:.2f} | val hard F1={f1:.4f}")
+
+        if f1 > best_f1:
+            best_f1 = f1
+            best_threshold = t
+
+    print(f"\nChosen threshold: {best_threshold} " f"(val hard F1={best_f1:.4f})")
+
     # Save model
     model_dir = MODEL_DIR / f"exp_{config['id']}"
     model_dir.mkdir(parents=True, exist_ok=True)
     torch.save(model.state_dict(), model_dir / "model.pt")
 
     # Evaluation task 1
-    evaluate_task_1(model, test_loader, config["id"], best_params["aggregation"])
+    evaluate_task_1(
+        model, test_loader, config["id"], best_params["aggregation"], best_threshold
+    )
 
 
 def perform_task_2(

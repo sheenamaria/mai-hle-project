@@ -19,24 +19,26 @@ def evaluate_task_1(
     aggregation="first",
     threshold=0.5,
 ):
+    threshold = 0.5
     device = torch.device("mps" if torch.mps.is_available() else "cpu")
     model.to(device)
     model.eval()
 
-    all_preds = []
-    all_labels = []
+    token_preds = []
+    token_labels = []
 
     for batch in test_loader:
         input_ids = batch["input_ids"].to(device)
         attention_mask = batch["attention_mask"].to(device)
         labels = batch["labels"].to(device)
+        batch_word_ids = batch["word_ids"]
 
         logits = model(input_ids, attention_mask)
         probs = torch.sigmoid(logits)
 
-        batch_word_ids = batch["word_ids"]
+        batch_size = input_ids.size(0)
 
-        for i in range(input_ids.size(0)):
+        for i in range(batch_size):
             word_ids = batch_word_ids[i]
 
             word_probs = {}
@@ -49,28 +51,37 @@ def evaluate_task_1(
                 word_probs.setdefault(word_id, []).append(probs[i, j].item())
 
                 if labels[i, j] != -100:
-                    word_true[word_id] = int(labels[i, j].item())
+                    # hard label for evaluation
+                    word_true[word_id] = int(labels[i, j].item() > 0.5)
 
-            for w in word_true:
-                agg_prob = aggregate_word_prob(
+            if not word_true:
+                continue
+
+            for w, true_label in word_true.items():
+                pred_prob = aggregate_word_prob(
                     word_probs[w],
-                    threshold,
-                    aggregation,
+                    threshold=None,
+                    aggregation=aggregation,
                 )
-                pred_label = int(agg_prob >= threshold)
 
-                all_labels.append(word_true[w])
-                all_preds.append(pred_label)
+                token_preds.append(int(pred_prob >= threshold))
+                token_labels.append(true_label)
 
+    # ---- Token-level metrics ----
     precision, recall, f1, _ = precision_recall_fscore_support(
-        all_labels,
-        all_preds,
+        token_labels,
+        token_preds,
         average="binary",
         zero_division=0,
     )
 
-    accuracy = accuracy_score(all_labels, all_preds)
-    tn, fp, fn, tp = confusion_matrix(all_labels, all_preds, labels=[0, 1]).ravel()
+    accuracy = accuracy_score(token_labels, token_preds)
+
+    tn, fp, fn, tp = confusion_matrix(
+        token_labels,
+        token_preds,
+        labels=[0, 1],
+    ).ravel()
 
     metrics = {
         "precision": precision,
@@ -89,7 +100,7 @@ def evaluate_task_1(
     with (output_dir / "metrics.json").open("w", encoding="utf-8") as f:
         json.dump(metrics, f, indent=2)
 
-    print(f"[Task 1] Evaluation results saved to {output_dir}")
+    print(f"[Task 1] Metrics saved to {output_dir}")
 
     return metrics
 
@@ -99,25 +110,86 @@ def evaluate_task_1_on_val(
     model,
     val_loader,
     aggregation="first",
-    threshold=0.5,
 ):
     device = next(model.parameters()).device
     model.eval()
 
-    all_true = []
-    all_pred = []
+    token_true = []
+    token_pred = []
 
     for batch in val_loader:
         input_ids = batch["input_ids"].to(device)
         attention_mask = batch["attention_mask"].to(device)
         labels = batch["labels"].to(device)
+        word_ids_batch = batch["word_ids"]
 
         logits = model(input_ids, attention_mask)
         probs = torch.sigmoid(logits)
 
         for i in range(input_ids.size(0)):
-            word_ids = batch["word_ids"][i]
+            word_ids = word_ids_batch[i]
 
+            word_probs = {}
+            word_true = {}
+
+            for j, word_id in enumerate(word_ids):
+                if word_id is None:
+                    continue
+
+                prob = probs[i, j].item()
+                label = labels[i, j].item()
+
+                word_probs.setdefault(word_id, []).append(prob)
+
+                if label != -100:
+                    word_true[word_id] = float(label)
+
+            if not word_true:
+                continue
+
+            for w, true_label in word_true.items():
+                pred_prob = aggregate_word_prob(
+                    word_probs[w],
+                    threshold=None,
+                    aggregation=aggregation,
+                )
+
+                token_true.append(true_label)
+                token_pred.append(pred_prob)
+
+    token_f1 = soft_f1(token_true, token_pred)
+
+    model.last_val_metrics = {
+        "token_soft_f1": token_f1,
+    }
+
+    return token_f1
+
+
+@torch.no_grad()
+def evaluate_task_1_on_val_hard(
+    model,
+    val_loader,
+    aggregation="first",
+    threshold=0.5,
+):
+    device = next(model.parameters()).device
+    model.eval()
+
+    token_true = []
+    token_pred = []
+
+    for batch in val_loader:
+        input_ids = batch["input_ids"].to(device)
+        attention_mask = batch["attention_mask"].to(device)
+        labels = batch["labels"].to(device)
+        word_ids_batch = batch["word_ids"]
+
+        logits = model(input_ids, attention_mask)
+        probs = torch.sigmoid(logits)
+
+        for i in range(input_ids.size(0)):
+            word_ids = word_ids_batch[i]
             word_probs = {}
             word_true = {}
 
@@ -128,20 +200,25 @@ def evaluate_task_1_on_val(
                 word_probs.setdefault(word_id, []).append(probs[i, j].item())
 
                 if labels[i, j] != -100:
-                    word_true[word_id] = int(labels[i, j].item())
+                    # hard ground truth for evaluation
+                    word_true[word_id] = int(labels[i, j].item() > 0.5)
 
-            for w in word_true:
-                agg_prob = aggregate_word_prob(
+            if not word_true:
+                continue
+
+            for w, true_label in word_true.items():
+                pred_prob = aggregate_word_prob(
                     word_probs[w],
-                    threshold,
-                    aggregation,
+                    threshold=None,
+                    aggregation=aggregation,
                 )
-                pred_label = int(agg_prob >= threshold)
 
-                all_true.append(word_true[w])
-                all_pred.append(pred_label)
+                token_true.append(true_label)
+                token_pred.append(int(pred_prob >= threshold))
 
-    return f1_score(all_true, all_pred, zero_division=0)
+    from sklearn.metrics import f1_score
+
+    return f1_score(token_true, token_pred, zero_division=0)
 
 
 def aggregate_word_prob(probs, threshold, aggregation):
@@ -237,3 +314,18 @@ def evaluate_task_2(outputs, exp_id: int):
     print(f"[Task 2] Rewrites saved to {rewrites_path}")
 
     return metrics
+
+
+def soft_f1(y_true, y_pred, eps=1e-8):
+    y_true = torch.tensor(y_true, dtype=torch.float)
+    y_pred = torch.tensor(y_pred, dtype=torch.float)
+
+    tp = (y_true * y_pred).sum()
+    fp = ((1 - y_true) * y_pred).sum()
+    fn = (y_true * (1 - y_pred)).sum()
+
+    precision = tp / (tp + fp + eps)
+    recall = tp / (tp + fn + eps)
+
+    f1 = 2 * precision * recall / (precision + recall + eps)
+    return f1.item()

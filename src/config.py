@@ -17,29 +17,77 @@ MODEL_DIR = PROJECT_DIR / "models"
 # EXPERIMENT CONFIGS
 # ------------------------------------------------------------
 
-# When you run main.py all of the following experiments are executed -> If you want to avoid running an experiment simply comment it out.
-
 experiments_task_1 = {
     0: {
         "id": 0,
         "strategy": "bert-base-uncased",
+        "ng_keep_prob": 0.2,
         "param_grid": {
-            "lr": [1e-3],  # [1e-4, 3e-4, 1e-3]
-            "pos_weight": [5.0],  # [1, 3, 5, 7]
-            "unfreeze_layers": [1],  # [0, 1]
-            "aggregation": ["max_prob"],  # ["first", "or", "max_prob", "mean_prob"]
+            "unfreeze_layers": [5],
+            "lr": [1e-5],
+            "aggregation": ["max_prob"],
         },
     },
-    1: {
-        "id": 1,
-        "strategy": "unitary/toxic-bert",
-        "param_grid": {
-            "lr": [1e-3],  # [1e-4, 3e-4, 1e-3]
-            "pos_weight": [5.0],  # [1, 3, 5, 7]
-            "unfreeze_layers": [1],  # [0, 1],
-            "aggregation": ["max_prob"],  # ["first", "or", "max_prob", "mean_prob"]
-        },
-    },
+    # 1: {
+    #     "id": 1,
+    #     "strategy": "bert-base-uncased",
+    #     "ng_keep_prob": 0.1,
+    #     "param_grid": {
+    #         "unfreeze_layers": [3, 4, 5],
+    #         "lr": [5e-6, 1e-5],
+    #         "aggregation": ["first", "max_prob"],
+    #     },
+    # },
+    # 2: {
+    #     "id": 2,
+    #     "strategy": "bert-base-uncased",
+    #     "ng_keep_prob": 0.25,
+    #     "param_grid": {
+    #         "unfreeze_layers": [3, 4, 5],
+    #         "lr": [5e-6, 1e-5],
+    #         "aggregation": ["first", "max_prob"],
+    #     },
+    # },
+    # 3: {
+    #     "id": 3,
+    #     "strategy": "bert-base-uncased",
+    #     "ng_keep_prob": 0.3,
+    #     "param_grid": {
+    #         "unfreeze_layers": [3, 4, 5],
+    #         "lr": [5e-6, 1e-5],
+    #         "aggregation": ["first", "max_prob"],
+    #     },
+    # },
+    # 4: {
+    #     "id": 4,
+    #     "strategy": "bert-base-uncased",
+    #     "ng_keep_prob": 1,
+    #     "param_grid": {
+    #         "unfreeze_layers": [3, 4, 5],
+    #         "lr": [5e-6, 1e-5],
+    #         "aggregation": ["first", "max_prob"],
+    #     },
+    # },
+    # 1: {
+    #     "id": 1,
+    #     "strategy": "unitary/toxic-bert",
+    #     "ng_keep_prob": 0.1,
+    #     "param_grid": {
+    #         "unfreeze_layers": [4],  # [3, 4, 5],
+    #         "lr": [1e-5],  # [5e-6, 1e-5],
+    #         "aggregation": ["first"],  # ["first", "max_prob"],
+    #     },
+    # },
+    # 2: {
+    #     "id": 2,
+    #     "strategy": "GroNLP/hatebert",
+    #     "ng_keep_prob": 0.05,
+    #     "param_grid": {
+    #         "unfreeze_layers": [4],  # [3, 4, 5],
+    #         "lr": [1e-5],  # [5e-6, 1e-5],
+    #         "aggregation": ["first"],  # ["first", "max_prob"],
+    #     },
+    # },
 }
 
 experiments_task_2 = {
@@ -49,12 +97,12 @@ experiments_task_2 = {
         "strategy": "mask_rewrite",
         "postprocessing": None,
     },
-    1: {
-        "id": 1,
-        "preprocessing": None,
-        "strategy": "mask_rewrite",
-        "postprocessing": "strip</s>",
-    },
+    # 1: {
+    #     "id": 1,
+    #     "preprocessing": None,
+    #     "strategy": "mask_rewrite",
+    #     "postprocessing": "strip</s>",
+    # },
     # TODO define more task 2 experiments, like this:
     #    2: {
     #     "id": 2,                                                          # give it an id

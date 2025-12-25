@@ -7,12 +7,17 @@ import json
 def run_pipeline():
 
     for exp_id, exp_config in experiments_task_1.items():
+
+        strategy = exp_config["strategy"]
+        ng_keep_prob = exp_config["ng_keep_prob"]
+
         # Preprocessing and creating data loaders
-        data_loaders = load_data(exp_config["strategy"])
+        data_loaders = load_data(strategy=strategy, ng_keep_prob=ng_keep_prob)
         train_loader = data_loaders["train"]
         val_loader = data_loaders["val"]
         test_loader = data_loaders["test"]
 
+        print(f"Running Task 1 experiment {exp_id} with config: {exp_config}")
         # Task 1: Determine offensive tokens
         perform_task_1(
             config=exp_config,
@@ -26,16 +31,25 @@ def run_pipeline():
     best_exp_id, best_exp_config = find_best_task_1_experiment()
     print(f"Best Task 1 exp {best_exp_id}: {best_exp_config}")
 
-    # Task 2: Generate new tokens to replace the offensive tokens
-    for exp_id, exp_config in experiments_task_2.items():
-        perform_task_2(
-            config=exp_config,
-            strategy=exp_config["strategy"],
-            train_loader=train_loader,
-            val_loader=val_loader,
-            test_loader=test_loader,
-            best_exp_config=best_exp_config,  # To determine offensive tokens
-        )
+    # Load data loaders again with best config
+    # data_loaders = load_data(
+    #     strategy=best_exp_config["strategy"],
+    #     ng_keep_prob=best_exp_config["ng_keep_prob"],
+    # )
+    # train_loader = data_loaders["train"]
+    # val_loader = data_loaders["val"]
+    # test_loader = data_loaders["test"]
+
+    # # Task 2: Generate new tokens to replace the offensive tokens
+    # for exp_id, exp_config in experiments_task_2.items():
+    #     perform_task_2(
+    #         config=exp_config,
+    #         strategy=exp_config["strategy"],
+    #         train_loader=train_loader,
+    #         val_loader=val_loader,
+    #         test_loader=test_loader,
+    #         best_exp_config=best_exp_config,  # To determine offensive tokens
+    #     )
 
 
 def find_best_task_1_experiment():

@@ -2,6 +2,7 @@ import torch
 
 from src.models.task_1.bert_base_uncased import FrozenBertBaseUncasedTokenClassifier
 from src.models.task_1.toxic_bert import FrozenToxicBertTokenClassifier
+from src.models.task_1.hate_bert import FrozenHateBertTokenClassifier
 from src.models.task_2.mask_rewrite import MaskRewriteGenerator
 
 from src.config import MODEL_DIR
@@ -14,8 +15,8 @@ def get_task_1_model(strategy, **model_kwargs):
     elif strategy == "unitary/toxic-bert":
         model = FrozenToxicBertTokenClassifier(**model_kwargs)
 
-    elif strategy == "":
-        raise NotImplementedError("Not implemented yet")
+    elif strategy == "GroNLP/hatebert":
+        model = FrozenHateBertTokenClassifier(**model_kwargs)
 
     else:
         raise ValueError(f"Unknown Task 1 strategy: {strategy}")

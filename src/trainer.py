@@ -3,6 +3,7 @@ from itertools import product
 import math
 from src.config import RESULTS_DIR
 import json
+from tqdm import tqdm
 
 
 def train_model(
@@ -12,6 +13,7 @@ def train_model(
     epochs,
     lr,
 ):
+
     device = torch.device("mps" if torch.mps.is_available() else "cpu")
     model.to(device)
 
@@ -22,7 +24,15 @@ def train_model(
 
     for epoch in range(epochs):
         model.train()
-        for batch in train_loader:
+
+        epoch_loss = 0.0
+        pbar = tqdm(
+            train_loader,
+            desc=f"[Train] Epoch {epoch + 1}/{epochs}",
+            leave=False,
+        )
+
+        for step, batch in enumerate(pbar):
             optimizer.zero_grad()
 
             input_ids = batch["input_ids"].to(device)
@@ -33,7 +43,17 @@ def train_model(
             loss = model.compute_loss(logits, labels, attention_mask)
 
             loss.backward()
+
             optimizer.step()
+
+            epoch_loss += loss.item()
+
+            pbar.set_postfix(
+                {
+                    "loss": f"{loss.item():.4f}",
+                    "avg_loss": f"{epoch_loss / (pbar.n + 1):.4f}",
+                }
+            )
 
     return model
 
@@ -47,44 +67,62 @@ def get_best_hyperparams(
     model_factory,
     train_fn,
     eval_fn,
-    search_epochs=5,
+    search_epochs=3,
 ):
     best_score = -math.inf
     best_params = None
 
+    keys, values = zip(*param_grid.items())
+    combos = list(product(*values))
+    total_runs = len(combos)
+
     all_results = []
 
-    keys, values = zip(*param_grid.items())
-    for combo in product(*values):
-        params = dict(zip(keys, combo))
+    with tqdm(total=total_runs, desc="[HPO] Hyperparameter search") as pbar:
+        for run_idx, combo in enumerate(combos, start=1):
+            params = dict(zip(keys, combo))
 
-        model = model_factory(
-            strategy,
-            pos_weight=params["pos_weight"],
-            unfreeze_layers=params["unfreeze_layers"],
-        )
-        model = train_fn(
-            model,
-            train_loader,
-            val_loader,
-            epochs=search_epochs,
-            lr=params["lr"],
-        )
+            pbar.set_postfix(
+                {
+                    "run": f"{run_idx}/{total_runs}",
+                    "lr": params["lr"],
+                    "unfreeze": params["unfreeze_layers"],
+                }
+            )
 
-        val_score = eval_fn(model, val_loader, aggregation=params["aggregation"])
+            model = model_factory(
+                strategy,
+                unfreeze_layers=params["unfreeze_layers"],
+            )
 
-        # Store result
-        result = {
-            "params": params,
-            "val_score": val_score,
-        }
-        all_results.append(result)
+            model = train_fn(
+                model,
+                train_loader,
+                val_loader,
+                epochs=search_epochs,
+                lr=params["lr"],
+            )
 
-        if val_score > best_score:
-            best_score = val_score
-            best_params = params
+            val_score = eval_fn(
+                model,
+                val_loader,
+                aggregation=params["aggregation"],
+            )
 
-    # -------- Save validation results --------
+            result = {
+                "params": params,
+                "val_score": val_score,
+            }
+            all_results.append(result)
+
+            if val_score > best_score:
+                best_score = val_score
+                best_params = params
+                pbar.set_description(f"[HPO] Best val_score={best_score:.4f}")
+
+            pbar.update(1)
+
+    # Save validation results
     results_dir = RESULTS_DIR / "task_1" / f"exp_{exp_id}" / "val"
     results_dir.mkdir(parents=True, exist_ok=True)
 
