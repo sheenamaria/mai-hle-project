@@ -120,17 +120,6 @@ def get_token_labels_soft(
     num_annotators = len(annotators)
     token_len = len(rationales[0])
 
-    # if (
-    #     any(t == ["Women"] for t in targets)
-    #     and all(t in (["Women"], ["None"]) for t in targets)
-    #     and num_annotators != len(rationales)
-    # ):
-    #     missing = num_annotators - len(rationales)
-
-    #     if missing > 0:
-    #         zero_rationale = [0] * token_len
-    #         rationales.extend([zero_rationale] * missing)
-
     labels = []
     for i in range(token_len):
         votes = sum(r[i] for r in rationales)

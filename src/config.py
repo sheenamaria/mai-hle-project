@@ -21,73 +21,123 @@ experiments_task_1 = {
     0: {
         "id": 0,
         "strategy": "bert-base-uncased",
-        "ng_keep_prob": 0.2,
+        "ng_keep_prob": 0.3,
         "param_grid": {
-            "unfreeze_layers": [5],
-            "lr": [1e-5],
-            "aggregation": ["max_prob"],
+            "unfreeze_layers": [3, 4, 5],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
         },
     },
-    # 1: {
-    #     "id": 1,
-    #     "strategy": "bert-base-uncased",
-    #     "ng_keep_prob": 0.1,
-    #     "param_grid": {
-    #         "unfreeze_layers": [3, 4, 5],
-    #         "lr": [5e-6, 1e-5],
-    #         "aggregation": ["first", "max_prob"],
-    #     },
-    # },
-    # 2: {
-    #     "id": 2,
-    #     "strategy": "bert-base-uncased",
-    #     "ng_keep_prob": 0.25,
-    #     "param_grid": {
-    #         "unfreeze_layers": [3, 4, 5],
-    #         "lr": [5e-6, 1e-5],
-    #         "aggregation": ["first", "max_prob"],
-    #     },
-    # },
-    # 3: {
-    #     "id": 3,
-    #     "strategy": "bert-base-uncased",
-    #     "ng_keep_prob": 0.3,
-    #     "param_grid": {
-    #         "unfreeze_layers": [3, 4, 5],
-    #         "lr": [5e-6, 1e-5],
-    #         "aggregation": ["first", "max_prob"],
-    #     },
-    # },
-    # 4: {
-    #     "id": 4,
-    #     "strategy": "bert-base-uncased",
-    #     "ng_keep_prob": 1,
-    #     "param_grid": {
-    #         "unfreeze_layers": [3, 4, 5],
-    #         "lr": [5e-6, 1e-5],
-    #         "aggregation": ["first", "max_prob"],
-    #     },
-    # },
-    # 1: {
-    #     "id": 1,
-    #     "strategy": "unitary/toxic-bert",
-    #     "ng_keep_prob": 0.1,
-    #     "param_grid": {
-    #         "unfreeze_layers": [4],  # [3, 4, 5],
-    #         "lr": [1e-5],  # [5e-6, 1e-5],
-    #         "aggregation": ["first"],  # ["first", "max_prob"],
-    #     },
-    # },
-    # 2: {
-    #     "id": 2,
-    #     "strategy": "GroNLP/hatebert",
-    #     "ng_keep_prob": 0.05,
-    #     "param_grid": {
-    #         "unfreeze_layers": [4],  # [3, 4, 5],
-    #         "lr": [1e-5],  # [5e-6, 1e-5],
-    #         "aggregation": ["first"],  # ["first", "max_prob"],
-    #     },
-    # },
+    1: {
+        "id": 1,
+        "strategy": "bert-base-uncased",
+        "ng_keep_prob": 0.4,
+        "param_grid": {
+            "unfreeze_layers": [3, 4, 5],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    2: {
+        "id": 2,
+        "strategy": "bert-base-uncased",
+        "ng_keep_prob": 0.5,
+        "param_grid": {
+            "unfreeze_layers": [3, 4, 5],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    3: {
+        "id": 3,
+        "strategy": "bert-base-uncased",
+        "ng_keep_prob": 0.6,
+        "param_grid": {
+            "unfreeze_layers": [3, 4, 5],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    4: {
+        "id": 4,
+        "strategy": "unitary/toxic-bert",
+        "ng_keep_prob": 0.3,
+        "param_grid": {
+            "unfreeze_layers": [3, 4, 5],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    5: {
+        "id": 5,
+        "strategy": "unitary/toxic-bert",
+        "ng_keep_prob": 0.4,
+        "param_grid": {
+            "unfreeze_layers": [3, 4, 5],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    6: {
+        "id": 6,
+        "strategy": "unitary/toxic-bert",
+        "ng_keep_prob": 0.5,
+        "param_grid": {
+            "unfreeze_layers": [3, 4, 5],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    7: {
+        "id": 7,
+        "strategy": "unitary/toxic-bert",
+        "ng_keep_prob": 0.6,
+        "param_grid": {
+            "unfreeze_layers": [3, 4, 5],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    8: {
+        "id": 8,
+        "strategy": "GroNLP/hatebert",
+        "ng_keep_prob": 0.3,
+        "param_grid": {
+            "unfreeze_layers": [3, 4, 5],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    9: {
+        "id": 9,
+        "strategy": "GroNLP/hatebert",
+        "ng_keep_prob": 0.4,
+        "param_grid": {
+            "unfreeze_layers": [3, 4, 5],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    10: {
+        "id": 10,
+        "strategy": "GroNLP/hatebert",
+        "ng_keep_prob": 0.5,
+        "param_grid": {
+            "unfreeze_layers": [3, 4, 5],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    11: {
+        "id": 11,
+        "strategy": "GroNLP/hatebert",
+        "ng_keep_prob": 0.6,
+        "param_grid": {
+            "unfreeze_layers": [3, 4, 5],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
 }
 
 experiments_task_2 = {
@@ -96,18 +146,5 @@ experiments_task_2 = {
         "preprocessing": None,
         "strategy": "mask_rewrite",
         "postprocessing": None,
-    },
-    # 1: {
-    #     "id": 1,
-    #     "preprocessing": None,
-    #     "strategy": "mask_rewrite",
-    #     "postprocessing": "strip</s>",
-    # },
-    # TODO define more task 2 experiments, like this:
-    #    2: {
-    #     "id": 2,                                                          # give it an id
-    #     "preprocessing": None,                                            # define the preprocessing strategy (None means there is no model specific preprocessing required)
-    #     "strategy": "MODEL",                                              # define the text generation model
-    #     "postprocessing": None,                                           # define the postprocessing strategy (None means there is no model specific postprocessing required) e.g. stripping </s>
-    # },
+    }
 }
