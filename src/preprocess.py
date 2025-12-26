@@ -1,15 +1,17 @@
-from pathlib import Path
 import json
+from pathlib import Path
+
 from src.config import RAW_DATA_DIR, RESULTS_DIR
 from src.dataloader import create_data_loaders
-import json
 
 
-def load_data(strategy, ng_keep_prob) -> None:
+def load_data(strategy, ng_keep_prob):
     path = RAW_DATA_DIR / "dataset.json"
+
     with path.open("r", encoding="utf-8") as f:
         raw_data = json.load(f)
-        all_posts = list(raw_data.values())
+
+    all_posts = list(raw_data.values())
 
     # Counters
     total_posts = len(all_posts)
@@ -18,6 +20,7 @@ def load_data(strategy, ng_keep_prob) -> None:
     none_only_posts = 0
     filtered_posts = []
 
+    # Filter posts
     for post in all_posts:
         annotators = post.get("annotators", [])
         rationales = post.get("rationales", [])
@@ -27,22 +30,23 @@ def load_data(strategy, ng_keep_prob) -> None:
 
         targets = [annotator.get("target") for annotator in annotators]
 
+        # All annotators target Women
         if all(t == ["Women"] for t in targets):
             if not rationales:
                 continue
-            else:
-                women_only_posts += 1
-                filtered_posts.append(post)
+            women_only_posts += 1
+            filtered_posts.append(post)
 
+        # Mixed Women / None targets
         elif any(t == ["Women"] for t in targets) and all(
             t in (["Women"], ["None"]) for t in targets
         ):
             if not rationales:
                 continue
-            else:
-                women_none_mixed_posts += 1
-                filtered_posts.append(post)
+            women_none_mixed_posts += 1
+            filtered_posts.append(post)
 
+        # All annotators target None
         elif all(t == ["None"] for t in targets):
             none_only_posts += 1
             filtered_posts.append(post)
@@ -60,4 +64,9 @@ def load_data(strategy, ng_keep_prob) -> None:
     with results_path.open("w", encoding="utf-8") as f:
         json.dump(results, f, indent=2)
 
-    return create_data_loaders(strategy, filtered_posts, ng_keep_prob)
+    # Create data loaders
+    return create_data_loaders(
+        strategy=strategy,
+        filtered_posts=filtered_posts,
+        ng_keep_prob=ng_keep_prob,
+    )

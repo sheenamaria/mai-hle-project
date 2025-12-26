@@ -1,11 +1,14 @@
-import torch
-from itertools import product
-import math
-from src.config import RESULTS_DIR
 import json
+import math
+from itertools import product
+
+import torch
 from tqdm import tqdm
 
+from src.config import RESULTS_DIR
 
+
+# Training
 def train_model(
     model,
     train_loader,
@@ -13,7 +16,6 @@ def train_model(
     epochs,
     lr,
 ):
-
     device = torch.device("mps" if torch.mps.is_available() else "cpu")
     model.to(device)
 
@@ -24,8 +26,8 @@ def train_model(
 
     for epoch in range(epochs):
         model.train()
-
         epoch_loss = 0.0
+
         pbar = tqdm(
             train_loader,
             desc=f"[Train] Epoch {epoch + 1}/{epochs}",
@@ -40,10 +42,13 @@ def train_model(
             labels = batch["labels"].to(device)
 
             logits = model(input_ids, attention_mask)
-            loss = model.compute_loss(logits, labels, attention_mask)
+            loss = model.compute_loss(
+                logits,
+                labels,
+                attention_mask,
+            )
 
             loss.backward()
-
             optimizer.step()
 
             epoch_loss += loss.item()
@@ -51,13 +56,14 @@ def train_model(
             pbar.set_postfix(
                 {
                     "loss": f"{loss.item():.4f}",
-                    "avg_loss": f"{epoch_loss / (pbar.n + 1):.4f}",
+                    "avg_loss": f"{epoch_loss / (step + 1):.4f}",
                 }
             )
 
     return model
 
 
+# Hyperparameter search
 def get_best_hyperparams(
     exp_id,
     strategy,
@@ -109,11 +115,12 @@ def get_best_hyperparams(
                 aggregation=params["aggregation"],
             )
 
-            result = {
-                "params": params,
-                "val_score": val_score,
-            }
-            all_results.append(result)
+            all_results.append(
+                {
+                    "params": params,
+                    "val_score": val_score,
+                }
+            )
 
             if val_score > best_score:
                 best_score = val_score
@@ -127,7 +134,7 @@ def get_best_hyperparams(
     results_dir.mkdir(parents=True, exist_ok=True)
 
     metrics_path = results_dir / "metrics.json"
-    with open(metrics_path, "w") as f:
+    with metrics_path.open("w") as f:
         json.dump(
             {
                 "best_params": best_params,

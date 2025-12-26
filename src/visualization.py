@@ -1,25 +1,34 @@
 import json
-import matplotlib.pyplot as plt
-from src.config import RESULTS_DIR, RESULTS_DIR_TASK_1, PLOTS_DIR
-from pypalettes import load_cmap
-import numpy as np
 from collections import defaultdict
 
+import matplotlib.pyplot as plt
+import numpy as np
+from pypalettes import load_cmap
+
+from src.config import RESULTS_DIR, RESULTS_DIR_TASK_1, PLOTS_DIR
+
+
+# =====================================================
+# Global settings
+# =====================================================
 
 cmap = load_cmap("pink_material")
 
 
 def visualize():
-
-    # Plots for task 1
+    """Run all visualization routines."""
     plot_hyperparameter_search_results()
     plot_thresholds()
     plot_test_results()
     plot_test_cm()
 
 
-def plot_hyperparameter_search_results():
+# =====================================================
+# Task 1
+# =====================================================
 
+
+def plot_hyperparameter_search_results():
     models = ["BERT", "ToxicBERT", "HateBERT"]
 
     id_to_model = {
@@ -28,28 +37,23 @@ def plot_hyperparameter_search_results():
         **{i: "HateBERT" for i in range(8, 12)},
     }
 
-    # model -> (ul, lr) -> scores
     scores_ul_lr = defaultdict(lambda: defaultdict(list))
-
-    # model -> aggregation -> scores
     scores_agg = defaultdict(lambda: defaultdict(list))
 
-    # Load data
     for exp_id in range(12):
         model = id_to_model[exp_id]
         metrics_path = RESULTS_DIR_TASK_1 / f"exp_{exp_id}" / "val" / "metrics.json"
 
-        with open(metrics_path) as f:
+        with metrics_path.open() as f:
             metrics = json.load(f)
 
         for entry in metrics["all_results"]:
-            p = entry["params"]
-            s = entry["val_score"]
+            params = entry["params"]
+            score = entry["val_score"]
 
-            scores_ul_lr[model][(p["unfreeze_layers"], p["lr"])].append(s)
-            scores_agg[model][p["aggregation"]].append(s)
+            scores_ul_lr[model][(params["unfreeze_layers"], params["lr"])].append(score)
+            scores_agg[model][params["aggregation"]].append(score)
 
-    # Plot A: UL / LR (grouped)
     combos = sorted(next(iter(scores_ul_lr.values())).keys())
     x = np.arange(len(combos))
     width = 0.25
@@ -71,7 +75,6 @@ def plot_hyperparameter_search_results():
     plt.savefig(PLOTS_DIR / "grouped_ul_lr.png", dpi=300)
     plt.close()
 
-    # Plot B: Aggregation (grouped)
     aggs = sorted(next(iter(scores_agg.values())).keys())
     x = np.arange(len(aggs))
 
@@ -83,7 +86,7 @@ def plot_hyperparameter_search_results():
 
     plt.xticks(x + width, aggs)
     plt.ylabel("Validation Score")
-    plt.legend()
+    plt.legend(loc="upper left")
     plt.tight_layout()
 
     plt.savefig(PLOTS_DIR / "grouped_aggregation.png", dpi=300)
@@ -91,7 +94,6 @@ def plot_hyperparameter_search_results():
 
 
 def plot_thresholds():
-
     models = ["BERT", "ToxicBERT", "HateBERT"]
     ng_keep_probs = [0.3, 0.4, 0.5, 0.6]
 
@@ -135,10 +137,8 @@ def plot_thresholds():
             ng = id_to_ng[exp_id]
             threshold_file = RESULTS_DIR_TASK_1 / f"exp_{exp_id}" / "threshold.txt"
 
-            thresholds = []
-            f1s = []
-
-            with open(threshold_file) as f:
+            thresholds, f1s = [], []
+            with threshold_file.open() as f:
                 for line in f:
                     left, right = line.strip().split("|")
                     thresholds.append(float(left.split("=")[1]))
@@ -147,7 +147,6 @@ def plot_thresholds():
             thresholds = np.array(thresholds)
             f1s = np.array(f1s)
 
-            # Plot full line
             ax.plot(
                 thresholds,
                 f1s,
@@ -157,7 +156,6 @@ def plot_thresholds():
                 alpha=0.9,
             )
 
-            # Add marker only at best threshold
             best_idx = np.argmax(f1s)
             ax.plot(
                 thresholds[best_idx],
@@ -196,13 +194,11 @@ def plot_thresholds():
     )
 
     fig.tight_layout(rect=[0, 0.12, 1, 0.95])
-
     fig.savefig(PLOTS_DIR / "thresholds_subplots.png", dpi=300)
     plt.close(fig)
 
 
 def plot_test_results():
-
     model_groups = {
         "BERT": [0, 1, 2, 3],
         "ToxicBERT": [4, 5, 6, 7],
@@ -210,17 +206,15 @@ def plot_test_results():
     }
 
     metrics_to_plot = ["precision", "recall", "f1", "accuracy"]
-
     best_results = {}
 
-    # -------- Select best experiment per model (by F1)
     for model, ids in model_groups.items():
-        best_f1 = -1
+        best_f1 = -1.0
         best_metrics = None
 
         for exp_id in ids:
             metrics_path = RESULTS_DIR / "task_1" / f"exp_{exp_id}" / "metrics.json"
-            with open(metrics_path) as f:
+            with metrics_path.open() as f:
                 metrics = json.load(f)
 
             if metrics["f1"] > best_f1:
@@ -231,7 +225,6 @@ def plot_test_results():
 
     x = np.arange(len(metrics_to_plot))
     width = 0.25
-
     colors = cmap(np.linspace(0.3, 0.8, len(best_results)))
 
     fig, ax = plt.subplots(figsize=(8, 4))
@@ -252,10 +245,6 @@ def plot_test_results():
 
 
 def plot_test_cm():
-    PLOTS_DIR.mkdir(parents=True, exist_ok=True)
-
-    cmap = load_cmap("pink_material")
-
     model_groups = {
         "BERT": [0, 1, 2, 3],
         "ToxicBERT": [4, 5, 6, 7],
@@ -265,12 +254,12 @@ def plot_test_cm():
     best_results = {}
 
     for model, ids in model_groups.items():
-        best_f1 = -1
+        best_f1 = -1.0
         best_metrics = None
 
         for exp_id in ids:
             metrics_path = RESULTS_DIR / "task_1" / f"exp_{exp_id}" / "metrics.json"
-            with open(metrics_path) as f:
+            with metrics_path.open() as f:
                 metrics = json.load(f)
 
             if metrics["f1"] > best_f1:
@@ -283,7 +272,6 @@ def plot_test_cm():
 
     for ax, (model, m) in zip(axes, best_results.items()):
         cm = np.array([[m["tn"], m["fp"]], [m["fn"], m["tp"]]])
-
         ax.imshow(cm, cmap=cmap)
 
         for i in range(2):
@@ -298,11 +286,6 @@ def plot_test_cm():
         ax.set_xticklabels(["Neg", "Pos"])
         ax.set_yticklabels(["Neg", "Pos"])
 
-    fig.subplots_adjust(
-        top=0.85,
-        bottom=0.15,
-        wspace=0.25,
-    )
-
+    fig.subplots_adjust(top=0.85, bottom=0.15, wspace=0.25)
     fig.savefig(PLOTS_DIR / "test_confusion_matrices.png", dpi=300)
     plt.close(fig)
