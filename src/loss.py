@@ -8,10 +8,7 @@ def focal_loss_with_logits(
     alpha: float = 0.75,
     gamma: float = 2.0,
 ) -> torch.Tensor:
-    """
-    logits: (N,)
-    targets: (N,) soft labels in [0, 1]
-    """
+
     bce = F.binary_cross_entropy_with_logits(logits, targets, reduction="none")
 
     probs = torch.sigmoid(logits)

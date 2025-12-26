@@ -2,9 +2,6 @@ from pathlib import Path
 import json
 from src.config import RAW_DATA_DIR, RESULTS_DIR
 from src.dataloader import create_data_loaders
-from src.analysis import save_annotator_agreement_statistics
-
-
 import json
 
 
@@ -50,8 +47,6 @@ def load_data(strategy, ng_keep_prob) -> None:
             none_only_posts += 1
             filtered_posts.append(post)
 
-    save_annotator_agreement_statistics(filtered_posts)
-
     # Save statistics
     results = {
         "total_posts": total_posts,
@@ -61,7 +56,7 @@ def load_data(strategy, ng_keep_prob) -> None:
         "filtered_posts_total": len(filtered_posts),
     }
 
-    results_path = RESULTS_DIR / "post_filtering.json"
+    results_path = RESULTS_DIR / "post_filtering_1.json"
     with results_path.open("w", encoding="utf-8") as f:
         json.dump(results, f, indent=2)
 

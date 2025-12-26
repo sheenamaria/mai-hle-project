@@ -15,7 +15,7 @@ from src.task_helpers import (
     perform_task_2_preprocessing,
     perform_task_2_postprocessing,
 )
-from src.config import MODEL_DIR
+from src.config import MODEL_DIR, RESULTS_DIR
 
 
 def perform_task_1(config, strategy, train_loader, val_loader, test_loader):
@@ -53,6 +53,14 @@ def perform_task_1(config, strategy, train_loader, val_loader, test_loader):
     best_threshold = None
     best_f1 = -1
 
+    # Prepare results directory
+    exp_id = config["id"]
+    results_dir = RESULTS_DIR / "task_1" / f"exp_{exp_id}"
+    results_dir.mkdir(parents=True, exist_ok=True)
+    threshold_file = results_dir / "threshold.txt"
+
+    threshold_lines = []
+
     for t in thresholds:
         f1 = evaluate_task_1_on_val_hard(
             model,
@@ -61,22 +69,33 @@ def perform_task_1(config, strategy, train_loader, val_loader, test_loader):
             threshold=t,
         )
 
-        print(f"threshold={t:.2f} | val hard F1={f1:.4f}")
+        line = f"threshold={t:.2f} | val hard F1={f1:.4f}"
+        print(line)
+        threshold_lines.append(line)
 
         if f1 > best_f1:
             best_f1 = f1
             best_threshold = t
 
-    print(f"\nChosen threshold: {best_threshold} " f"(val hard F1={best_f1:.4f})")
+    print(f"\nChosen threshold: {best_threshold} (val hard F1={best_f1:.4f})")
+
+    # Write threshold results to file
+    with open(threshold_file, "w") as f:
+        for line in threshold_lines:
+            f.write(line + "\n")
 
     # Save model
-    model_dir = MODEL_DIR / f"exp_{config['id']}"
+    model_dir = MODEL_DIR / f"exp_{exp_id}"
     model_dir.mkdir(parents=True, exist_ok=True)
     torch.save(model.state_dict(), model_dir / "model.pt")
 
     # Evaluation task 1
     evaluate_task_1(
-        model, test_loader, config["id"], best_params["aggregation"], best_threshold
+        model,
+        test_loader,
+        exp_id,
+        best_params["aggregation"],
+        best_threshold,
     )
 
 

@@ -12,7 +12,7 @@ def main():
 
     print(f"Finished running pipeline.")
 
-    # visualize()
+    visualize()
 
 
 if __name__ == "__main__":

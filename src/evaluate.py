@@ -19,13 +19,14 @@ def evaluate_task_1(
     aggregation="first",
     threshold=0.5,
 ):
-    threshold = 0.5
     device = torch.device("mps" if torch.mps.is_available() else "cpu")
     model.to(device)
     model.eval()
 
     token_preds = []
     token_labels = []
+
+    sentence_records = []
 
     for batch in test_loader:
         input_ids = batch["input_ids"].to(device)
@@ -42,7 +43,8 @@ def evaluate_task_1(
             word_ids = batch_word_ids[i]
 
             word_probs = {}
-            word_true = {}
+            word_true_soft = {}
+            word_true_hard = {}
 
             for j, word_id in enumerate(word_ids):
                 if word_id is None:
@@ -51,21 +53,46 @@ def evaluate_task_1(
                 word_probs.setdefault(word_id, []).append(probs[i, j].item())
 
                 if labels[i, j] != -100:
-                    # hard label for evaluation
-                    word_true[word_id] = int(labels[i, j].item() > 0.5)
+                    word_true_soft.setdefault(word_id, []).append(labels[i, j].item())
 
-            if not word_true:
+            if not word_true_soft:
                 continue
 
-            for w, true_label in word_true.items():
+            sent_gt_soft = []
+            sent_gt_hard = []
+            sent_pred_soft = []
+            sent_pred_hard = []
+
+            for w in sorted(word_true_soft.keys()):
+                # ---- Ground truth
+                gt_soft = float(sum(word_true_soft[w]) / len(word_true_soft[w]))
+                gt_hard = int(gt_soft > 0.5)
+
+                # ---- Model prediction
                 pred_prob = aggregate_word_prob(
                     word_probs[w],
                     threshold=None,
                     aggregation=aggregation,
                 )
+                pred_hard = int(pred_prob >= threshold)
 
-                token_preds.append(int(pred_prob >= threshold))
-                token_labels.append(true_label)
+                sent_gt_soft.append(gt_soft)
+                sent_gt_hard.append(gt_hard)
+                sent_pred_soft.append(pred_prob)
+                sent_pred_hard.append(pred_hard)
+
+                token_labels.append(gt_hard)
+                token_preds.append(pred_hard)
+
+            sentence_records.append(
+                {
+                    "annotator_preds_not_thresholded": sent_gt_soft,
+                    "annotator_preds_thresholded": sent_gt_hard,
+                    "threshold": threshold,
+                    "model_preds_not_thresholded": sent_pred_soft,
+                    "model_preds_thresholded": sent_pred_hard,
+                }
+            )
 
     # ---- Token-level metrics ----
     precision, recall, f1, _ = precision_recall_fscore_support(
@@ -100,7 +127,10 @@ def evaluate_task_1(
     with (output_dir / "metrics.json").open("w", encoding="utf-8") as f:
         json.dump(metrics, f, indent=2)
 
-    print(f"[Task 1] Metrics saved to {output_dir}")
+    with (output_dir / "true_pred.json").open("w", encoding="utf-8") as f:
+        json.dump(sentence_records, f, indent=2)
+
+    print(f"[Task 1] Metrics + predictions saved to {output_dir}")
 
     return metrics
 
@@ -238,6 +268,21 @@ def aggregate_word_prob(probs, threshold, aggregation):
         raise ValueError(f"Unknown aggregation strategy: {aggregation}")
 
 
+def soft_f1(y_true, y_pred, eps=1e-8):
+    y_true = torch.tensor(y_true, dtype=torch.float)
+    y_pred = torch.tensor(y_pred, dtype=torch.float)
+
+    tp = (y_true * y_pred).sum()
+    fp = ((1 - y_true) * y_pred).sum()
+    fn = (y_true * (1 - y_pred)).sum()
+
+    precision = tp / (tp + fp + eps)
+    recall = tp / (tp + fn + eps)
+
+    f1 = 2 * precision * recall / (precision + recall + eps)
+    return f1.item()
+
+
 def evaluate_task_2(outputs, exp_id: int):
     num_examples = len(outputs)
 
@@ -314,18 +359,3 @@ def evaluate_task_2(outputs, exp_id: int):
     print(f"[Task 2] Rewrites saved to {rewrites_path}")
 
     return metrics
-
-
-def soft_f1(y_true, y_pred, eps=1e-8):
-    y_true = torch.tensor(y_true, dtype=torch.float)
-    y_pred = torch.tensor(y_pred, dtype=torch.float)
-
-    tp = (y_true * y_pred).sum()
-    fp = ((1 - y_true) * y_pred).sum()
-    fn = (y_true * (1 - y_pred)).sum()
-
-    precision = tp / (tp + fp + eps)
-    recall = tp / (tp + fn + eps)
-
-    f1 = 2 * precision * recall / (precision + recall + eps)
-    return f1.item()

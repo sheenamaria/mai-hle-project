@@ -67,7 +67,7 @@ def get_best_hyperparams(
     model_factory,
     train_fn,
     eval_fn,
-    search_epochs=5,
+    search_epochs=1,
 ):
     best_score = -math.inf
     best_params = None
