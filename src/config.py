@@ -3,12 +3,16 @@ from pathlib import Path
 # ------------------------------------------------------------
 # DIRECTORIES
 # ------------------------------------------------------------
+
 PROJECT_DIR = Path(__file__).parent.parent
 
 DATA_DIR = PROJECT_DIR / "data"
 RAW_DATA_DIR = DATA_DIR / "raw"
 
 RESULTS_DIR = PROJECT_DIR / "results"
+RESULTS_DIR_TASK_1 = RESULTS_DIR / "task_1"
+RESULTS_DIR_TASK_2 = RESULTS_DIR / "task_2"
+
 PLOTS_DIR = PROJECT_DIR / "plots"
 
 MODEL_DIR = PROJECT_DIR / "models"
@@ -17,24 +21,127 @@ MODEL_DIR = PROJECT_DIR / "models"
 # EXPERIMENT CONFIGS
 # ------------------------------------------------------------
 
-# When you run main.py all of the following experiments are executed -> If you want to avoid running an experiment simply comment it out.
-
 experiments_task_1 = {
     0: {
         "id": 0,
-        "strategy": "frozen_transformer",
+        "strategy": "bert-base-uncased",
+        "ng_keep_prob": 0.9,
         "param_grid": {
-            "lr": [1e-4, 3e-4, 1e-3],
-            "pos_weight": [1.0, 5.0],
-            "weight_decay": [0.0, 0.01],
+            "unfreeze_layers": [5, 6, 7],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
         },
     },
-    # TODO define more task 1 experiments, like this:
-    #    1: {
-    #     "id": 1,                                                          # give it an id
-    #     "strategy": "",                                                   # define the token classification model
-    #     "param_grid": {},                                                 # define the parameter grid for the hyperparameter search
-    # },
+    1: {
+        "id": 1,
+        "strategy": "bert-base-uncased",
+        "ng_keep_prob": 0.4,
+        "param_grid": {
+            "unfreeze_layers": [5, 6, 7],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    2: {
+        "id": 2,
+        "strategy": "bert-base-uncased",
+        "ng_keep_prob": 0.5,
+        "param_grid": {
+            "unfreeze_layers": [5, 6, 7],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    3: {
+        "id": 3,
+        "strategy": "bert-base-uncased",
+        "ng_keep_prob": 0.6,
+        "param_grid": {
+            "unfreeze_layers": [5, 6, 7],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    4: {
+        "id": 4,
+        "strategy": "unitary/toxic-bert",
+        "ng_keep_prob": 0.3,
+        "param_grid": {
+            "unfreeze_layers": [5, 6, 7],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    5: {
+        "id": 5,
+        "strategy": "unitary/toxic-bert",
+        "ng_keep_prob": 0.4,
+        "param_grid": {
+            "unfreeze_layers": [5, 6, 7],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    6: {
+        "id": 6,
+        "strategy": "unitary/toxic-bert",
+        "ng_keep_prob": 0.5,
+        "param_grid": {
+            "unfreeze_layers": [5, 6, 7],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    7: {
+        "id": 7,
+        "strategy": "unitary/toxic-bert",
+        "ng_keep_prob": 0.6,
+        "param_grid": {
+            "unfreeze_layers": [5, 6, 7],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    8: {
+        "id": 8,
+        "strategy": "GroNLP/hatebert",
+        "ng_keep_prob": 0.3,
+        "param_grid": {
+            "unfreeze_layers": [5, 6, 7],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    9: {
+        "id": 9,
+        "strategy": "GroNLP/hatebert",
+        "ng_keep_prob": 0.4,
+        "param_grid": {
+            "unfreeze_layers": [5, 6, 7],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    10: {
+        "id": 10,
+        "strategy": "GroNLP/hatebert",
+        "ng_keep_prob": 0.5,
+        "param_grid": {
+            "unfreeze_layers": [5, 6, 7],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    11: {
+        "id": 11,
+        "strategy": "GroNLP/hatebert",
+        "ng_keep_prob": 0.6,
+        "param_grid": {
+            "unfreeze_layers": [5, 6, 7],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
 }
 
 experiments_task_2 = {
@@ -43,18 +150,5 @@ experiments_task_2 = {
         "preprocessing": None,
         "strategy": "mask_rewrite",
         "postprocessing": None,
-    },
-    1: {
-        "id": 1,
-        "preprocessing": None,
-        "strategy": "mask_rewrite",
-        "postprocessing": "strip</s>",
-    },
-    # TODO define more task 2 experiments, like this:
-    #    2: {
-    #     "id": 2,                                                          # give it an id
-    #     "preprocessing": None,                                            # define the preprocessing strategy (None means there is no model specific preprocessing required)
-    #     "strategy": "MODEL",                                              # define the text generation model
-    #     "postprocessing": None,                                           # define the postprocessing strategy (None means there is no model specific postprocessing required) e.g. stripping </s>
-    # },
+    }
 }

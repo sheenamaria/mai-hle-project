@@ -4,7 +4,7 @@ from src.visualization import visualize
 
 
 def main():
-    # perform_raw_data_analysis()
+    perform_raw_data_analysis()
 
     print(f"Running pipeline...")
 
@@ -12,7 +12,7 @@ def main():
 
     print(f"Finished running pipeline.")
 
-    # visualize()
+    visualize()
 
 
 if __name__ == "__main__":

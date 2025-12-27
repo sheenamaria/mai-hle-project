@@ -1,0 +1,9 @@
+{
+  "total_posts": 4522,
+  "removed_no_annotators_targets_tokens": 0,
+  "removed_unequal_token_label_len": 0,
+  "all_annotators_target_women": 288,
+  "women_none_mixed_posts": 320,
+  "all_annotators_target_none": 3914,
+  "filtered_posts_total": 4522
+}

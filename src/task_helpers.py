@@ -1,25 +1,48 @@
 import torch
 
-from src.models.task_1.frozen_transformer import FrozenTransformerTokenClassifier
+from src.config import MODEL_DIR
+from src.models.task_1.bert_base_uncased import (
+    FrozenBertBaseUncasedTokenClassifier,
+)
+from src.models.task_1.toxic_bert import FrozenToxicBertTokenClassifier
+from src.models.task_1.hate_bert import FrozenHateBertTokenClassifier
 from src.models.task_2.mask_rewrite import MaskRewriteGenerator
 
-from src.config import MODEL_DIR
+
+# =====================================================
+# Task 1 models
+# =====================================================
 
 
 def get_task_1_model(strategy, **model_kwargs):
-    if strategy == "frozen_transformer":
-        model = FrozenTransformerTokenClassifier(**model_kwargs)
+    if strategy == "bert-base-uncased":
+        model = FrozenBertBaseUncasedTokenClassifier(**model_kwargs)
 
-    elif strategy == "":
-        raise NotImplementedError("Not implemented yet")
+    elif strategy == "unitary/toxic-bert":
+        model = FrozenToxicBertTokenClassifier(**model_kwargs)
 
-    elif strategy == "":
-        raise NotImplementedError("Not implemented yet")
+    elif strategy == "GroNLP/hatebert":
+        model = FrozenHateBertTokenClassifier(**model_kwargs)
 
     else:
         raise ValueError(f"Unknown Task 1 strategy: {strategy}")
 
     return model
+
+
+def get_trained_task_1_model(best_exp_config):
+    model = get_task_1_model(best_exp_config["strategy"])
+
+    path = MODEL_DIR / f"exp_{best_exp_config['id']}" / "model.pt"
+    model.load_state_dict(torch.load(path, map_location="cpu"))
+
+    model.eval()
+    return model
+
+
+# =====================================================
+# Task 2 models
+# =====================================================
 
 
 def get_task_2_model(strategy):
@@ -38,12 +61,9 @@ def get_task_2_model(strategy):
     return generator
 
 
-def get_trained_task_1_model(best_exp_config):
-    model = get_task_1_model(best_exp_config["strategy"])
-    path = MODEL_DIR / f"exp_{best_exp_config['id']}" / "model.pt"
-    model.load_state_dict(torch.load(path, map_location="cpu"))
-    model.eval()
-    return model
+# =====================================================
+# Task 2 preprocessing / postprocessing
+# =====================================================
 
 
 def perform_task_2_preprocessing(preprocessing, predictions):
@@ -64,6 +84,11 @@ def perform_task_2_postprocessing(postprocessing, outputs):
         return outputs
 
     raise ValueError(f"Unknown task 2 postprocessing: {postprocessing}")
+
+
+# =====================================================
+# Prediction utilities
+# =====================================================
 
 
 @torch.no_grad()
@@ -102,4 +127,5 @@ def predict_word_labels(model, dataloader, threshold=0.5):
                     "pred_labels": word_preds,
                 }
             )
+
     return results
