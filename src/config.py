@@ -22,16 +22,16 @@ MODEL_DIR = PROJECT_DIR / "models"
 # ------------------------------------------------------------
 
 experiments_task_1 = {
-    # 0: {
-    #     "id": 0,
-    #     "strategy": "bert-base-uncased",
-    #     "ng_keep_prob": 0.9,
-    #     "param_grid": {
-    #         "unfreeze_layers": [5, 6, 7],
-    #         "lr": [5e-6, 1e-5],
-    #         "aggregation": ["first", "max_prob"],
-    #     },
-    # },
+    0: {
+        "id": 0,
+        "strategy": "bert-base-uncased",
+        "ng_keep_prob": 0.9,
+        "param_grid": {
+            "unfreeze_layers": [5, 6, 7],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
     1: {
         "id": 1,
         "strategy": "bert-base-uncased",
@@ -42,106 +42,106 @@ experiments_task_1 = {
             "aggregation": ["first", "max_prob"],
         },
     },
-    # 2: {
-    #     "id": 2,
-    #     "strategy": "bert-base-uncased",
-    #     "ng_keep_prob": 0.5,
-    #     "param_grid": {
-    #         "unfreeze_layers": [5, 6, 7],
-    #         "lr": [5e-6, 1e-5],
-    #         "aggregation": ["first", "max_prob"],
-    #     },
-    # },
-    # 3: {
-    #     "id": 3,
-    #     "strategy": "bert-base-uncased",
-    #     "ng_keep_prob": 0.6,
-    #     "param_grid": {
-    #         "unfreeze_layers": [5, 6, 7],
-    #         "lr": [5e-6, 1e-5],
-    #         "aggregation": ["first", "max_prob"],
-    #     },
-    # },
-    # 4: {
-    #     "id": 4,
-    #     "strategy": "unitary/toxic-bert",
-    #     "ng_keep_prob": 0.3,
-    #     "param_grid": {
-    #         "unfreeze_layers": [5, 6, 7],
-    #         "lr": [5e-6, 1e-5],
-    #         "aggregation": ["first", "max_prob"],
-    #     },
-    # },
-    # 5: {
-    #     "id": 5,
-    #     "strategy": "unitary/toxic-bert",
-    #     "ng_keep_prob": 0.4,
-    #     "param_grid": {
-    #         "unfreeze_layers": [5, 6, 7],
-    #         "lr": [5e-6, 1e-5],
-    #         "aggregation": ["first", "max_prob"],
-    #     },
-    # },
-    # 6: {
-    #     "id": 6,
-    #     "strategy": "unitary/toxic-bert",
-    #     "ng_keep_prob": 0.5,
-    #     "param_grid": {
-    #         "unfreeze_layers": [5, 6, 7],
-    #         "lr": [5e-6, 1e-5],
-    #         "aggregation": ["first", "max_prob"],
-    #     },
-    # },
-    # 7: {
-    #     "id": 7,
-    #     "strategy": "unitary/toxic-bert",
-    #     "ng_keep_prob": 0.6,
-    #     "param_grid": {
-    #         "unfreeze_layers": [5, 6, 7],
-    #         "lr": [5e-6, 1e-5],
-    #         "aggregation": ["first", "max_prob"],
-    #     },
-    # },
-    # 8: {
-    #     "id": 8,
-    #     "strategy": "GroNLP/hatebert",
-    #     "ng_keep_prob": 0.3,
-    #     "param_grid": {
-    #         "unfreeze_layers": [5, 6, 7],
-    #         "lr": [5e-6, 1e-5],
-    #         "aggregation": ["first", "max_prob"],
-    #     },
-    # },
-    # 9: {
-    #     "id": 9,
-    #     "strategy": "GroNLP/hatebert",
-    #     "ng_keep_prob": 0.4,
-    #     "param_grid": {
-    #         "unfreeze_layers": [5, 6, 7],
-    #         "lr": [5e-6, 1e-5],
-    #         "aggregation": ["first", "max_prob"],
-    #     },
-    # },
-    # 10: {
-    #     "id": 10,
-    #     "strategy": "GroNLP/hatebert",
-    #     "ng_keep_prob": 0.5,
-    #     "param_grid": {
-    #         "unfreeze_layers": [5, 6, 7],
-    #         "lr": [5e-6, 1e-5],
-    #         "aggregation": ["first", "max_prob"],
-    #     },
-    # },
-    # 11: {
-    #     "id": 11,
-    #     "strategy": "GroNLP/hatebert",
-    #     "ng_keep_prob": 0.6,
-    #     "param_grid": {
-    #         "unfreeze_layers": [5, 6, 7],
-    #         "lr": [5e-6, 1e-5],
-    #         "aggregation": ["first", "max_prob"],
-    #     },
-    # },
+    2: {
+        "id": 2,
+        "strategy": "bert-base-uncased",
+        "ng_keep_prob": 0.5,
+        "param_grid": {
+            "unfreeze_layers": [5, 6, 7],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    3: {
+        "id": 3,
+        "strategy": "bert-base-uncased",
+        "ng_keep_prob": 0.6,
+        "param_grid": {
+            "unfreeze_layers": [5, 6, 7],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    4: {
+        "id": 4,
+        "strategy": "unitary/toxic-bert",
+        "ng_keep_prob": 0.3,
+        "param_grid": {
+            "unfreeze_layers": [5, 6, 7],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    5: {
+        "id": 5,
+        "strategy": "unitary/toxic-bert",
+        "ng_keep_prob": 0.4,
+        "param_grid": {
+            "unfreeze_layers": [5, 6, 7],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    6: {
+        "id": 6,
+        "strategy": "unitary/toxic-bert",
+        "ng_keep_prob": 0.5,
+        "param_grid": {
+            "unfreeze_layers": [5, 6, 7],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    7: {
+        "id": 7,
+        "strategy": "unitary/toxic-bert",
+        "ng_keep_prob": 0.6,
+        "param_grid": {
+            "unfreeze_layers": [5, 6, 7],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    8: {
+        "id": 8,
+        "strategy": "GroNLP/hatebert",
+        "ng_keep_prob": 0.3,
+        "param_grid": {
+            "unfreeze_layers": [5, 6, 7],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    9: {
+        "id": 9,
+        "strategy": "GroNLP/hatebert",
+        "ng_keep_prob": 0.4,
+        "param_grid": {
+            "unfreeze_layers": [5, 6, 7],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    10: {
+        "id": 10,
+        "strategy": "GroNLP/hatebert",
+        "ng_keep_prob": 0.5,
+        "param_grid": {
+            "unfreeze_layers": [5, 6, 7],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
+    11: {
+        "id": 11,
+        "strategy": "GroNLP/hatebert",
+        "ng_keep_prob": 0.6,
+        "param_grid": {
+            "unfreeze_layers": [5, 6, 7],
+            "lr": [5e-6, 1e-5],
+            "aggregation": ["first", "max_prob"],
+        },
+    },
 }
 
 experiments_task_2 = {

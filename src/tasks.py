@@ -131,13 +131,16 @@ def perform_task_2(
     val_loader,
     test_loader,
     best_exp_config,
+    best_exp_threshold,
 ):
     # Load best Task 1 model
     task1_model = get_trained_task_1_model(best_exp_config)
     print("Loaded best model for Task 1")
 
     # Predict offensive tokens
-    predictions = predict_word_labels(task1_model, test_loader)
+    predictions = predict_word_labels(
+        task1_model, test_loader, threshold=best_exp_threshold
+    )
 
     # Optional preprocessing
     perform_task_2_preprocessing(
