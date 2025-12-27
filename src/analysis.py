@@ -202,7 +202,6 @@ def perform_raw_data_analysis():
         posts = list(json.load(f).values())
 
     total_posts = len(posts)
-    print(f"Analyzing {total_posts} posts...\n")
 
     # Global metrics
     all_targets = set()
@@ -234,9 +233,6 @@ def perform_raw_data_analysis():
 
     # Process posts
     for idx, post in enumerate(posts):
-        if idx % 1000 == 0 and idx > 0:
-            print(f"  Progress: {idx}/{total_posts}")
-
         annotators = post.get("annotators", [])
         tokens = post.get("post_tokens", [])
         rationales = post.get("rationales", [])
@@ -333,12 +329,9 @@ def perform_raw_data_analysis():
             elif span_extracted:
                 span_data["posts_empty_rationales"] += 1
 
-    print(f"✓ Analysis complete\n")
-
     # POS tagging (batch process all harmful tokens)
     pos_counts = Counter()
     if span_data["harmful_tokens_all"]:
-        print("  Running POS tagging...")
         tagged = nltk.pos_tag(span_data["harmful_tokens_all"])
         for _, tag in tagged:
             if tag.startswith("NN"):
@@ -607,11 +600,6 @@ def perform_raw_data_analysis():
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with output_path.open("w", encoding="utf-8") as f:
         json.dump(results, f, indent=2)
-
-    print(f"✓ Results saved to {output_path}")
-    print(f"✓ Women-targeted harmful posts: {women_posts['total']}")
-    print(f"✓ Posts with span annotations: {span_data['posts_analyzed']}")
-    print(f"✓ Unique harmful keywords: {len(span_data['vocab_counter'])}\n")
 
     return results
 

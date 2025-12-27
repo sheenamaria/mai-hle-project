@@ -422,17 +422,17 @@
         "total_occurrences": 7,
         "avg_per_post": 1.8
       },
-      "themselves": {
-        "doc_frequency": 4,
-        "doc_percentage": 0.7,
-        "total_occurrences": 8,
-        "avg_per_post": 2.0
-      },
       "feminists": {
         "doc_frequency": 4,
         "doc_percentage": 0.7,
         "total_occurrences": 4,
         "avg_per_post": 1.0
+      },
+      "themselves": {
+        "doc_frequency": 4,
+        "doc_percentage": 0.7,
+        "total_occurrences": 8,
+        "avg_per_post": 2.0
       },
       "thots": {
         "doc_frequency": 3,

@@ -1,0 +1,16 @@
+{
+  "counts": {
+    "num_examples": 453,
+    "empty_outputs": 0
+  },
+  "change_metrics": {
+    "avg_change_ratio": 0.026453719829096535,
+    "min_change_ratio": 0.0,
+    "max_change_ratio": 0.4285714285714286
+  },
+  "length_metrics": {
+    "avg_length_ratio": 1.0062606851496574,
+    "min_length_ratio": 0.7272727272727273,
+    "max_length_ratio": 1.7777777777777777
+  }
+}

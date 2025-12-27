@@ -125,8 +125,6 @@ def create_data_loaders(
             }
         )
 
-    print(f"Total examples after filtering: {len(examples)} / {total_posts}")
-
     results = {
         "total_posts": total_posts,
         "removed_no_annotators_targets_tokens": removed_no_annotators_targets_tokens,
@@ -144,10 +142,6 @@ def create_data_loaders(
     # Stratified split
     train_data, val_data, test_data = stratified_split_data(examples)
 
-    print("Train:", count_categories(train_data))
-    print("Val:", count_categories(val_data))
-    print("Test:", count_categories(test_data))
-
     # Training-only negative sampling
     sampled_train_data = []
 
@@ -160,11 +154,6 @@ def create_data_loaders(
         else:
             if random.random() <= ng_keep_prob:
                 sampled_train_data.append(post)
-
-    print(
-        f"Train examples after sampling: "
-        f"{len(sampled_train_data)} / {len(train_data)}"
-    )
 
     train_dataset = PostDataset(sampled_train_data)
     val_dataset = PostDataset(val_data)

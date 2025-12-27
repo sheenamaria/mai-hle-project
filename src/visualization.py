@@ -27,8 +27,6 @@ def visualize():
     with (RESULTS_DIR / "analysis_results.json").open() as f:
         data = json.load(f)
 
-    print("Generating visualizations...")
-
     # Data Analysis Visualizations
     visualize_dataset_overview(data)
     visualize_severity_women(data)
@@ -48,8 +46,6 @@ def visualize():
 
     # Task 2 Visualizations
     # TODO
-
-    print(f"✓ All plots saved to {PLOTS_DIR}\n")
 
 
 # =====================================================
@@ -150,7 +146,6 @@ def visualize_dataset_overview(data):
     plt.tight_layout()
     plt.savefig(PLOTS_DIR / "01_dataset_overview.png", dpi=300, bbox_inches="tight")
     plt.close()
-    print("  ✓ Dataset overview")
 
 
 # ----------------- Severity Distribution for Women-Targeted ----------------- #
@@ -183,7 +178,6 @@ def visualize_severity_women(data):
         PLOTS_DIR / "02_women_severity_distribution.png", dpi=300, bbox_inches="tight"
     )
     plt.close()
-    print("  ✓ Women-targeted severity distribution")
 
 
 # ----------------- Linguistic Analysis ----------------- #
@@ -237,14 +231,12 @@ def visualize_linguistic_analysis(data):
     plt.tight_layout()
     plt.savefig(PLOTS_DIR / "03_linguistic_analysis.png", dpi=300, bbox_inches="tight")
     plt.close()
-    print("  ✓ Linguistic analysis")
 
 
 # ----------------- Harmful Vocabulary ----------------- #
 def visualize_harmful_vocabulary(data):
     words_data = data["harmful_language_patterns"]["top_harmful_words"]
     if not words_data:
-        print("  ✗ No harmful vocabulary data, skipping plot")
         return
 
     fig, axes = plt.subplots(1, 3, figsize=(18, 6))
@@ -316,14 +308,12 @@ def visualize_harmful_vocabulary(data):
     plt.tight_layout()
     plt.savefig(PLOTS_DIR / "04_harmful_vocabulary.png", dpi=300, bbox_inches="tight")
     plt.close()
-    print("  ✓ Harmful vocabulary")
 
 
 # ----------------- Span Characteristics ----------------- #
 def visualize_span_characteristics(data):
     spans = data["harmful_language_patterns"]["span_characteristics"]
     if spans["total_spans"] == 0:
-        print("  ✗ No span data, skipping plot")
         return
 
     fig, axes = plt.subplots(1, 2, figsize=(14, 6))
@@ -371,7 +361,6 @@ def visualize_span_characteristics(data):
     plt.tight_layout()
     plt.savefig(PLOTS_DIR / "05_span_characteristics.png", dpi=300, bbox_inches="tight")
     plt.close()
-    print("  ✓ Span characteristics")
 
 
 # =====================================================
