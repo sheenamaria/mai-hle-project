@@ -1,0 +1,106 @@
+{
+  "best_params": {
+    "unfreeze_layers": 6,
+    "lr": 1e-05,
+    "aggregation": "first"
+  },
+  "best_val_score": 0.14785437285900116,
+  "all_results": [
+    {
+      "params": {
+        "unfreeze_layers": 5,
+        "lr": 5e-06,
+        "aggregation": "first"
+      },
+      "val_score": 0.11040611565113068
+    },
+    {
+      "params": {
+        "unfreeze_layers": 5,
+        "lr": 5e-06,
+        "aggregation": "max_prob"
+      },
+      "val_score": 0.10933828353881836
+    },
+    {
+      "params": {
+        "unfreeze_layers": 5,
+        "lr": 1e-05,
+        "aggregation": "first"
+      },
+      "val_score": 0.12934190034866333
+    },
+    {
+      "params": {
+        "unfreeze_layers": 5,
+        "lr": 1e-05,
+        "aggregation": "max_prob"
+      },
+      "val_score": 0.1358194798231125
+    },
+    {
+      "params": {
+        "unfreeze_layers": 6,
+        "lr": 5e-06,
+        "aggregation": "first"
+      },
+      "val_score": 0.11142689734697342
+    },
+    {
+      "params": {
+        "unfreeze_layers": 6,
+        "lr": 5e-06,
+        "aggregation": "max_prob"
+      },
+      "val_score": 0.10876069217920303
+    },
+    {
+      "params": {
+        "unfreeze_layers": 6,
+        "lr": 1e-05,
+        "aggregation": "first"
+      },
+      "val_score": 0.14785437285900116
+    },
+    {
+      "params": {
+        "unfreeze_layers": 6,
+        "lr": 1e-05,
+        "aggregation": "max_prob"
+      },
+      "val_score": 0.14235098659992218
+    },
+    {
+      "params": {
+        "unfreeze_layers": 7,
+        "lr": 5e-06,
+        "aggregation": "first"
+      },
+      "val_score": 0.1273595243692398
+    },
+    {
+      "params": {
+        "unfreeze_layers": 7,
+        "lr": 5e-06,
+        "aggregation": "max_prob"
+      },
+      "val_score": 0.11868098378181458
+    },
+    {
+      "params": {
+        "unfreeze_layers": 7,
+        "lr": 1e-05,
+        "aggregation": "first"
+      },
+      "val_score": 0.14657944440841675
+    },
+    {
+      "params": {
+        "unfreeze_layers": 7,
+        "lr": 1e-05,
+        "aggregation": "max_prob"
+      },
+      "val_score": 0.14246191084384918
+    }
+  ]
+}

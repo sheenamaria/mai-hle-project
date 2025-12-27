@@ -18,7 +18,7 @@ class PostDataset:
         return self.data[idx]
 
 
-# Helper: determine target category
+# Determine target category
 def get_target_category(post):
     targets = [tuple(a.get("target")) for a in post.get("annotators", [])]
     unique_targets = set(targets)
@@ -121,7 +121,7 @@ def create_data_loaders(
             {
                 "input": tokens,
                 "label": label,
-                "annotators": annotators,  # needed for stratification
+                "annotators": annotators,
             }
         )
 

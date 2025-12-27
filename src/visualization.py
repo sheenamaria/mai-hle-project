@@ -16,11 +16,14 @@ cmap = load_cmap("pink_material")
 
 
 def visualize():
-    """Run all visualization routines."""
     plot_hyperparameter_search_results()
+    plot_hyperparameter_search_results(add_labels=True)
     plot_thresholds()
     plot_test_results()
+    plot_test_results(add_labels=True)
     plot_test_cm()
+    plot_annotator_agreement()
+    plot_model_vs_annotators()
 
 
 # =====================================================
@@ -28,7 +31,7 @@ def visualize():
 # =====================================================
 
 
-def plot_hyperparameter_search_results():
+def plot_hyperparameter_search_results(add_labels=False):
     models = ["BERT", "ToxicBERT", "HateBERT"]
 
     id_to_model = {
@@ -54,43 +57,84 @@ def plot_hyperparameter_search_results():
             scores_ul_lr[model][(params["unfreeze_layers"], params["lr"])].append(score)
             scores_agg[model][params["aggregation"]].append(score)
 
+    def add_bar_labels(ax, bars, fmt="{:.3f}", fontsize=8, pad=2):
+        for bar in bars:
+            height = bar.get_height()
+            ax.annotate(
+                fmt.format(height),
+                xy=(bar.get_x() + bar.get_width() / 2, height),
+                xytext=(0, pad),
+                textcoords="offset points",
+                ha="center",
+                va="bottom",
+                fontsize=fontsize,
+            )
+
+    # =====================================================
+    # Plot A: Unfreeze layers / learning rate (grouped)
+    # =====================================================
     combos = sorted(next(iter(scores_ul_lr.values())).keys())
     x = np.arange(len(combos))
     width = 0.25
 
     colors = cmap(np.linspace(0.35, 0.85, len(models)))
 
-    plt.figure(figsize=(11.5, 4.5))
+    fig, ax = plt.subplots(figsize=(11.5, 4.5))
 
     for i, model in enumerate(models):
         means = [np.mean(scores_ul_lr[model][combo]) for combo in combos]
-        plt.bar(x + i * width, means, width, label=model, color=colors[i])
+        bars = ax.bar(
+            x + i * width,
+            means,
+            width,
+            label=model,
+            color=colors[i],
+        )
+        if add_labels:
+            add_bar_labels(ax, bars, fontsize=8)
 
     labels = [f"UL={ul}, LR={lr:.0e}" for ul, lr in combos]
-    plt.xticks(x + width, labels, rotation=45, ha="right")
-    plt.ylabel("Validation Score")
-    plt.legend()
-    plt.tight_layout()
+    ax.set_xticks(x + width)
+    ax.set_xticklabels(labels, rotation=45, ha="right")
+    ax.set_ylabel("Validation Score")
+    ax.legend()
+    fig.tight_layout()
 
-    plt.savefig(PLOTS_DIR / "grouped_ul_lr.png", dpi=300)
-    plt.close()
+    fig.savefig(
+        PLOTS_DIR / f"grouped_ul_lr{'_labels' if add_labels else ''}.png", dpi=150
+    )
+    plt.close(fig)
 
+    # =====================================================
+    # Plot B: Aggregation method (grouped)
+    # =====================================================
     aggs = sorted(next(iter(scores_agg.values())).keys())
     x = np.arange(len(aggs))
 
-    plt.figure(figsize=(6, 4))
+    fig, ax = plt.subplots(figsize=(6, 4))
 
     for i, model in enumerate(models):
         means = [np.mean(scores_agg[model][agg]) for agg in aggs]
-        plt.bar(x + i * width, means, width, label=model, color=colors[i])
+        bars = ax.bar(
+            x + i * width,
+            means,
+            width,
+            label=model,
+            color=colors[i],
+        )
+        if add_labels:
+            add_bar_labels(ax, bars, fontsize=8)
 
-    plt.xticks(x + width, aggs)
-    plt.ylabel("Validation Score")
-    plt.legend(loc="upper left")
-    plt.tight_layout()
+    ax.set_xticks(x + width)
+    ax.set_xticklabels(aggs)
+    ax.set_ylabel("Validation Score")
+    ax.legend(loc="upper left")
+    fig.tight_layout()
 
-    plt.savefig(PLOTS_DIR / "grouped_aggregation.png", dpi=300)
-    plt.close()
+    suffix = "_labeled" if add_labels else ""
+
+    fig.savefig(PLOTS_DIR / f"grouped_aggregation{suffix}.png", dpi=150)
+    plt.close(fig)
 
 
 def plot_thresholds():
@@ -194,11 +238,11 @@ def plot_thresholds():
     )
 
     fig.tight_layout(rect=[0, 0.12, 1, 0.95])
-    fig.savefig(PLOTS_DIR / "thresholds_subplots.png", dpi=300)
+    fig.savefig(PLOTS_DIR / "thresholds_subplots.png", dpi=150)
     plt.close(fig)
 
 
-def plot_test_results():
+def plot_test_results(add_labels=False):
     model_groups = {
         "BERT": [0, 1, 2, 3],
         "ToxicBERT": [4, 5, 6, 7],
@@ -231,7 +275,26 @@ def plot_test_results():
 
     for i, ((model, metrics), color) in enumerate(zip(best_results.items(), colors)):
         values = [metrics[m] for m in metrics_to_plot]
-        ax.bar(x + i * width, values, width, label=model, color=color)
+        bars = ax.bar(
+            x + i * width,
+            values,
+            width,
+            label=model,
+            color=color,
+        )
+
+        if add_labels:
+            for bar in bars:
+                height = bar.get_height()
+                ax.annotate(
+                    f"{height:.3f}",
+                    xy=(bar.get_x() + bar.get_width() / 2, height),
+                    xytext=(0, 2),
+                    textcoords="offset points",
+                    ha="center",
+                    va="bottom",
+                    fontsize=8,
+                )
 
     ax.set_xticks(x + width)
     ax.set_xticklabels(metrics_to_plot)
@@ -240,7 +303,12 @@ def plot_test_results():
     ax.legend()
 
     fig.tight_layout()
-    fig.savefig(PLOTS_DIR / "test_results_metrics.png", dpi=300)
+
+    suffix = "_labeled" if add_labels else ""
+    fig.savefig(
+        PLOTS_DIR / f"test_results_metrics{suffix}.png",
+        dpi=150,
+    )
     plt.close(fig)
 
 
@@ -287,5 +355,107 @@ def plot_test_cm():
         ax.set_yticklabels(["Neg", "Pos"])
 
     fig.subplots_adjust(top=0.85, bottom=0.15, wspace=0.25)
-    fig.savefig(PLOTS_DIR / "test_confusion_matrices.png", dpi=300)
+    fig.savefig(PLOTS_DIR / "test_confusion_matrices.png", dpi=150)
     plt.close(fig)
+
+
+def plot_annotator_agreement():
+    with open(RESULTS_DIR / "task_1" / "exp_0" / "true_pred.json") as f:
+        data = json.load(f)
+
+    # Collect all soft labels
+    all_gt = []
+    for sent in data:
+        all_gt.extend(sent["annotator_preds_not_thresholded"])
+
+    all_gt = np.array(all_gt)
+
+    # Define bins explicitly
+    bins = {
+        0.0: np.sum(all_gt < 0.01),
+        0.33: np.sum((all_gt >= 0.01) & (all_gt < 0.5)),
+        0.66: np.sum((all_gt >= 0.5) & (all_gt < 0.99)),
+        1.0: np.sum(all_gt >= 0.99),
+    }
+
+    x = np.array(list(bins.keys()))
+    counts = np.array(list(bins.values()))
+
+    plt.figure(figsize=(6, 4))
+
+    bar_width = 0.15  # equal width for all bars
+    colors = cmap(np.linspace(0.3, 0.8, len(x)))
+
+    plt.bar(
+        x,
+        counts,
+        width=bar_width,
+        color=colors,
+        align="center",
+    )
+
+    plt.yscale("log")
+    plt.minorticks_off()
+
+    plt.xticks(
+        x,
+        ["0.0", "0.33", "0.66", "1.0"],
+    )
+
+    plt.xlabel("Annotator Agreement (Soft Label)")
+    plt.ylabel("Token Count (log scale)")
+
+    plt.tight_layout()
+    plt.savefig(PLOTS_DIR / "annotator_agreement.png", dpi=150)
+    plt.close()
+
+
+def plot_model_vs_annotators():
+
+    with open(RESULTS_DIR / "task_1" / "exp_0" / "true_pred.json") as f:
+        data = json.load(f)
+
+    groups = {
+        "0.0": [],
+        "0.33": [],
+        "0.66": [],
+        "1.0": [],
+    }
+
+    for sent in data:
+        gt = sent["annotator_preds_not_thresholded"]
+        pred = sent["model_preds_not_thresholded"]
+
+        for g, p in zip(gt, pred):
+            if g < 0.01:
+                groups["0.0"].append(p)
+            elif abs(g - 0.33) < 0.05:
+                groups["0.33"].append(p)
+            elif abs(g - 0.66) < 0.05:
+                groups["0.66"].append(p)
+            elif g > 0.99:
+                groups["1.0"].append(p)
+
+    data_to_plot = [groups[k] for k in ["0.0", "0.33", "0.66", "1.0"]]
+
+    plt.figure(figsize=(7, 4))
+    bp = plt.boxplot(
+        data_to_plot,
+        tick_labels=["0.0", "0.33", "0.66", "1.0"],
+        showfliers=False,
+        patch_artist=True,
+        medianprops=dict(color="white", linewidth=2),
+        whiskerprops=dict(color="black", linewidth=1.5),
+        capprops=dict(color="black", linewidth=1.5),
+    )
+
+    # Color boxes
+    for box, c in zip(bp["boxes"], cmap(np.linspace(0.3, 0.8, 4))):
+        box.set_facecolor(c)
+
+    plt.xlabel("Annotator Agreement (Soft Label)")
+    plt.ylabel("Model Predicted Probability")
+
+    plt.tight_layout()
+    plt.savefig(PLOTS_DIR / "model_vs_annotators.png", dpi=150)
+    plt.close()

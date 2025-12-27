@@ -1,0 +1,10 @@
+threshold=0.25 | val hard F1=0.3891
+threshold=0.30 | val hard F1=0.4030
+threshold=0.35 | val hard F1=0.4180
+threshold=0.40 | val hard F1=0.4299
+threshold=0.45 | val hard F1=0.4433
+threshold=0.50 | val hard F1=0.4350
+threshold=0.55 | val hard F1=0.4189
+threshold=0.60 | val hard F1=0.4141
+threshold=0.65 | val hard F1=0.4090
+threshold=0.70 | val hard F1=0.3953

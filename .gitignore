@@ -207,8 +207,6 @@ marimo/_lsp/
 __marimo__/
 
 data/
-plots/
-results/
 
 # Only exclude top-level models folder with .pt 
 /models
