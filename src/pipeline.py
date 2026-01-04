@@ -10,24 +10,24 @@ def run_pipeline():
     # Task 1: Token-level detection
     # -----------------------------
 
-    # for exp_id, exp_config in experiments_task_1.items():
-    #     strategy = exp_config["strategy"]
-    #     ng_keep_prob = exp_config["ng_keep_prob"]
+    for exp_id, exp_config in experiments_task_1.items():
+        strategy = exp_config["strategy"]
+        ng_keep_prob = exp_config["ng_keep_prob"]
 
-    #     print(f"Running Task 1 experiment {exp_id} with config: {exp_config}")
+        print(f"Running Task 1 experiment {exp_id} with config: {exp_config}")
 
-    #     data_loaders = load_data(
-    #         strategy=strategy,
-    #         ng_keep_prob=ng_keep_prob,
-    #     )
+        data_loaders = load_data(
+            strategy=strategy,
+            ng_keep_prob=ng_keep_prob,
+        )
 
-    #     perform_task_1(
-    #         config=exp_config,
-    #         strategy=strategy,
-    #         train_loader=data_loaders["train"],
-    #         val_loader=data_loaders["val"],
-    #         test_loader=data_loaders["test"],
-    #     )
+        perform_task_1(
+            config=exp_config,
+            strategy=strategy,
+            train_loader=data_loaders["train"],
+            val_loader=data_loaders["val"],
+            test_loader=data_loaders["test"],
+        )
 
     # -----------------------------
     # Select best Task 1 experiment
