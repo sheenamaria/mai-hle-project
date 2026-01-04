@@ -162,6 +162,8 @@ def perform_task_2(
             {
                 "original": " ".join(item["tokens"]),
                 "rewritten": rewritten,
+                "original_tokens": item["tokens"],
+                "pred_labels": item["pred_labels"],
             }
         )
 
@@ -172,7 +174,13 @@ def perform_task_2(
     )
 
     # Evaluation (Task 2)
+    # evaluate_task_2(
+    #     outputs,
+    #     config["id"],
+    # )
     evaluate_task_2(
-        outputs,
-        config["id"],
-    )
+        outputs=outputs,
+        exp_id=config["id"],
+        task1_model=task1_model,
+        task1_strategy=best_exp_config["strategy"],
+        task1_threshold=best_exp_threshold)

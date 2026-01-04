@@ -1,0 +1,35 @@
+{
+  "counts": {
+    "num_examples": 453,
+    "num_rewritten": 78
+  },
+  "rewrite_rate": 0.17218543046357615,
+  "metrics_for_rewritten_only": {
+    "toxicity": {
+      "original_avg": 0.3776152995146381,
+      "rewritten_avg": 0.21285901543906688,
+      "reduction_avg": 0.16475628407557125
+    },
+    "harmfulness": {
+      "original_avg": 0.8812425854878548,
+      "rewritten_avg": 0.29976825311015814,
+      "reduction_avg": 0.5814743323776966
+    },
+    "perplexity": {
+      "original_avg": 1763.736585729626,
+      "rewritten_avg": 1176.469265651559,
+      "reduction_avg": 587.2673200780671
+    },
+    "semantic_similarity_avg": 0.8447614931143247,
+    "avg_change_ratio": 0.1979302871031748,
+    "length_change": {
+      "total_tokens_original": 1040,
+      "total_tokens_rewritten": 1084,
+      "avg_length_ratio": 1.0423076923076924
+    }
+  },
+  "detoxification_rate": {
+    "successful_rewrite_rate": 0.8974358974358975,
+    "num_rewritten_that_are_now_clean": 70
+  }
+}

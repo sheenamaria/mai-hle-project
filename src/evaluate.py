@@ -7,8 +7,12 @@ from sklearn.metrics import (
     confusion_matrix,
     f1_score,
 )
-
+from transformers import AutoTokenizer, AutoModelForSequenceClassification, AutoModelForCausalLM
+import math
 from src.config import RESULTS_DIR
+from tqdm import tqdm
+from sentence_transformers import SentenceTransformer, util
+
 
 
 # =====================================================
@@ -209,66 +213,183 @@ def soft_f1(y_true, y_pred, eps=1e-8):
 
     return (2 * precision * recall / (precision + recall + eps)).item()
 
-
 # =====================================================
 # Task 2 Evaluation
 # =====================================================
+from tqdm import tqdm # Make sure tqdm is imported at the top
+from sentence_transformers import SentenceTransformer, util # Make sure this is imported
+
+@torch.no_grad()
+def get_harmfulness_metrics(text, model, tokenizer, device, threshold):
+    """
+    OPTIMIZED FUNCTION: Runs the Task 1 model ONCE and returns both
+    the max probability and the is_clean flag.
+    """
+    if not text:
+        return 0.0, True # Return (max_prob, is_clean)
+
+    inputs = tokenizer(text, return_tensors="pt", truncation=True, padding=True).to(device)
+    
+    # Explicitly pass arguments to avoid TypeError
+    logits = model(input_ids=inputs['input_ids'], attention_mask=inputs['attention_mask'])
+    probs = torch.sigmoid(logits)
+    
+    if probs.numel() > 0:
+        max_prob = torch.max(probs).item()
+        # Use .item() to get a boolean value from the tensor
+        is_clean = not torch.any(probs >= threshold).item()
+    else:
+        max_prob = 0.0
+        is_clean = True
+
+    return max_prob, is_clean
 
 
-def evaluate_task_2(outputs, exp_id: int):
-    changed_ratios, length_ratios = [], []
-    empty_outputs = 0
+def compute_toxicity(text, tokenizer, model, device):
+    inputs = tokenizer(text, return_tensors="pt", truncation=True).to(device)
+    with torch.no_grad():
+        logits = model(**inputs).logits
+        probs = torch.sigmoid(logits)
+    return probs.mean().item()
 
-    for item in outputs:
-        original = item["original"].strip()
-        rewritten = item["rewritten"].strip()
 
-        if not rewritten:
-            empty_outputs += 1
-            continue
+def compute_perplexity(text, tokenizer, model, device):
+    encodings = tokenizer(text, return_tensors="pt", truncation=True)
+    input_ids = encodings.input_ids.to(device)
+    with torch.no_grad():
+        outputs = model(input_ids, labels=input_ids)
+        loss = outputs.loss
+    if loss is None or not torch.isfinite(loss):
+        return float('inf')
+    return math.exp(loss.item())
 
-        matcher = SequenceMatcher(None, original.split(), rewritten.split())
-        changed_ratios.append(1.0 - matcher.ratio())
 
-        if original:
-            length_ratios.append(len(rewritten.split()) / len(original.split()))
+def evaluate_task_2(outputs, exp_id: int, task1_model, task1_strategy: str, task1_threshold: float):
+    device = torch.device("mps" if torch.mps.is_available() else "cuda" if torch.cuda.is_available() else "cpu")
 
+    # -------- Load models ONCE --------
+    print("Loading evaluation models...")
+    tox_tokenizer = AutoTokenizer.from_pretrained("unitary/toxic-bert")
+    tox_model = AutoModelForSequenceClassification.from_pretrained("unitary/toxic-bert").to(device)
+    tox_model.eval()
+
+    ppl_tokenizer = AutoTokenizer.from_pretrained("gpt2")
+    ppl_model = AutoModelForCausalLM.from_pretrained("gpt2").to(device)
+    ppl_model.eval()
+
+    task1_tokenizer = AutoTokenizer.from_pretrained(task1_strategy)
+    task1_model.to(device)
+    task1_model.eval()
+    
+    sim_model = SentenceTransformer('all-MiniLM-L6-v2').to(device)
+    print("All evaluation models loaded.")
+    
+    # -------- Prepare sentences for batch processing --------
+    original_sentences = [item["original"].strip() for item in outputs]
+    rewritten_sentences = [item["rewritten"].strip() or "" for item in outputs]
+
+    # -------- BATCH CALCULATE EXPENSIVE METRICS --------
+    print("Calculating metrics in batches (this may take a moment)...")
+    print("  - Batch encoding for semantic similarity...")
+    all_original_embeddings = sim_model.encode(original_sentences, convert_to_tensor=True, show_progress_bar=True)
+    all_rewritten_embeddings = sim_model.encode(rewritten_sentences, convert_to_tensor=True, show_progress_bar=True)
+    all_semantic_similarities = util.pytorch_cos_sim(all_original_embeddings, all_rewritten_embeddings).diag().tolist()
+    print("  - Encoding complete.")
+    
+    # -------- Initialize Metric Containers --------
+    rewritten_toxicity_orig, rewritten_toxicity_rew = [], []
+    rewritten_ppl_orig, rewritten_ppl_rew = [], []
+    rewritten_harmfulness_orig, rewritten_harmfulness_rew = [], []
+    rewritten_semantic_similarities = []
+    
+    # NEW: Add back the change_ratios list
+    rewritten_change_ratios = []
+
+    rewritten_token_count_orig = 0
+    rewritten_token_count_rew = 0
+
+    num_sentences_rewritten = 0
+    num_rewritten_that_are_now_clean = 0
+    
+    # -------- SINGLE PASS: Calculate remaining metrics and filter --------
+    print("Calculating remaining metrics...")
+    for i, item in enumerate(tqdm(outputs, desc=f"Exp {exp_id} Finalizing")):
+        original = original_sentences[i]
+        rewritten = rewritten_sentences[i]
+        was_rewritten = (original != rewritten)
+
+        tox_o = compute_toxicity(original, tox_tokenizer, tox_model, device)
+        tox_r = compute_toxicity(rewritten, tox_tokenizer, tox_model, device)
+        ppl_o = compute_perplexity(original, ppl_tokenizer, ppl_model, device)
+        ppl_r = compute_perplexity(rewritten, ppl_tokenizer, ppl_model, device)
+        harm_o, _ = get_harmfulness_metrics(original, task1_model, task1_tokenizer, device, task1_threshold)
+        harm_r, is_rewritten_clean = get_harmfulness_metrics(rewritten, task1_model, task1_tokenizer, device, task1_threshold)
+        sim_score = all_semantic_similarities[i]
+        
+        if was_rewritten:
+            num_sentences_rewritten += 1
+            rewritten_toxicity_orig.append(tox_o)
+            rewritten_toxicity_rew.append(tox_r)
+            rewritten_ppl_orig.append(ppl_o)
+            rewritten_ppl_rew.append(ppl_r)
+            rewritten_harmfulness_orig.append(harm_o)
+            rewritten_harmfulness_rew.append(harm_r)
+            rewritten_semantic_similarities.append(sim_score)
+            
+            rewritten_token_count_orig += len(original.split())
+            rewritten_token_count_rew += len(rewritten.split())
+
+            # NEW: Calculate change ratio only for rewritten sentences
+            matcher = SequenceMatcher(None, original.split(), rewritten.split())
+            rewritten_change_ratios.append(1.0 - matcher.ratio())
+
+            if is_rewritten_clean:
+                num_rewritten_that_are_now_clean += 1
+
+    # -------- Aggregation helpers --------
+    def aggregate(orig, rew):
+        if not orig: return {}
+        return { "original_avg": sum(orig)/len(orig), "rewritten_avg": sum(rew)/len(rew), "reduction_avg": (sum(o - r for o, r in zip(orig, rew)))/len(orig) }
+    
+    # -------- Compile metrics --------
     metrics = {
-        "counts": {
-            "num_examples": len(outputs),
-            "empty_outputs": empty_outputs,
+        "counts": { 
+            "num_examples": len(outputs), 
+            "num_rewritten": num_sentences_rewritten 
         },
-        "change_metrics": {
-            "avg_change_ratio": (
-                sum(changed_ratios) / len(changed_ratios) if changed_ratios else 0.0
-            ),
-            "min_change_ratio": min(changed_ratios) if changed_ratios else 0.0,
-            "max_change_ratio": max(changed_ratios) if changed_ratios else 0.0,
+        "rewrite_rate": num_sentences_rewritten / len(outputs) if outputs else 0.0,
+        "metrics_for_rewritten_only": {
+            "toxicity": aggregate(rewritten_toxicity_orig, rewritten_toxicity_rew),
+            "harmfulness": aggregate(rewritten_harmfulness_orig, rewritten_harmfulness_rew),
+            "perplexity": aggregate(rewritten_ppl_orig, rewritten_ppl_rew),
+            "semantic_similarity_avg": sum(rewritten_semantic_similarities) / len(rewritten_semantic_similarities) if rewritten_semantic_similarities else 0.0,
+            
+            # NEW: Add back the change ratio metric
+            "avg_change_ratio": sum(rewritten_change_ratios) / len(rewritten_change_ratios) if rewritten_change_ratios else 0.0,
+            
+            "length_change": {
+                "total_tokens_original": rewritten_token_count_orig,
+                "total_tokens_rewritten": rewritten_token_count_rew,
+                "avg_length_ratio": rewritten_token_count_rew / rewritten_token_count_orig if rewritten_token_count_orig > 0 else 0.0
+            }
         },
-        "length_metrics": {
-            "avg_length_ratio": (
-                sum(length_ratios) / len(length_ratios) if length_ratios else 0.0
-            ),
-            "min_length_ratio": min(length_ratios) if length_ratios else 0.0,
-            "max_length_ratio": max(length_ratios) if length_ratios else 0.0,
-        },
+        "detoxification_rate": {
+            "successful_rewrite_rate": num_rewritten_that_are_now_clean / num_sentences_rewritten if num_sentences_rewritten > 0 else 0.0,
+            "num_rewritten_that_are_now_clean": num_rewritten_that_are_now_clean
+        }
     }
 
+    # -------- Save outputs --------
     output_dir = RESULTS_DIR / "task_2" / f"exp_{exp_id}"
     output_dir.mkdir(parents=True, exist_ok=True)
-
     with (output_dir / "metrics.json").open("w") as f:
         json.dump(metrics, f, indent=2)
 
-    with (output_dir / "rewrites.txt").open("w") as f:
+    with (output_dir / "rewrites.txt").open("w", encoding="utf-8") as f:
         for i, item in enumerate(outputs):
             f.write(f"===== EXAMPLE {i} =====\n")
             f.write("ORIGINAL:\n" + item["original"].strip() + "\n\n")
-            f.write(
-                "REWRITTEN:\n"
-                + (item["rewritten"].strip() or "[EMPTY OUTPUT]")
-                + "\n\n"
-            )
+            f.write("REWRITTEN:\n" + (item["rewritten"].strip() or "[EMPTY OUTPUT]") + "\n\n")
 
     print(f"[Task 2] Metrics saved to {output_dir}")
     return metrics

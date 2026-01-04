@@ -150,5 +150,29 @@ experiments_task_2 = {
         "preprocessing": None,
         "strategy": "mask_rewrite",
         "postprocessing": None,
-    }
+    },
+    1: {
+        "id": 1,
+        "preprocessing": None,
+        "strategy": "bert_mlm_rewrite",
+        "postprocessing": None,
+    },
+    2: {
+        "id": 2,
+        "preprocessing": None,
+        "strategy": "bert_mlm_rewrite2",
+        "postprocessing": None,
+    },
+    3: {
+        "id": 3,
+        "preprocessing": None,
+        "strategy": "hate_bert_mlm_rewrite",
+        "postprocessing": None,
+    },
+    4: {
+        "id": 4,
+        "preprocessing": None,
+        "strategy": "mask_rewrite",
+        "postprocessing": "strip</s>",
+    },
 }

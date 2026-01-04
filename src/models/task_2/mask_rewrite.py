@@ -47,7 +47,7 @@ class MaskRewriteGenerator(Task2Generator):
                 num_beams=4,
             )
 
-        generated = self.tokenizer.decode(outputs[0], skip_special_tokens=False)
+        generated = self.tokenizer.decode(outputs[0], skip_special_tokens=False) 
 
         return self._fill_spans(masked_text, generated)
 
