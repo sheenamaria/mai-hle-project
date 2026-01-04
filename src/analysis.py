@@ -1,10 +1,7 @@
 import json
-import nltk
-from collections import Counter, defaultdict
+from collections import Counter
 from pathlib import Path
 from src.config import RAW_DATA_DIR, RESULTS_DIR
-
-nltk.download("averaged_perceptron_tagger_eng")
 
 # Stopwords for vocabulary filtering (not for POS analysis)
 STOPWORDS = {
@@ -162,447 +159,427 @@ STOPWORDS = {
     "via",
     "lol",
     "omg",
+    "women",
     "<number>",
 }
 
+# -----------------------------
+# Helper functions
+# -----------------------------
 
-def extract_spans_and_tokens(rationale_mask, tokens):
-    """Extract continuous spans and collect marked tokens."""
-    spans = []
-    marked_tokens = []
-    current_span = 0
+def valid_annotators(annotators):
+    """Returns a list of annotators that have at least a target."""
+    return [ann for ann in annotators 
+            #if len(ann.get("target", [])) > 0
+            ]
 
-    for idx, is_marked in enumerate(rationale_mask):
-        if is_marked == 1 and idx < len(tokens):
-            current_span += 1
-            marked_tokens.append(tokens[idx])
+def compute_annotator_counts(posts): 
+    """Counts the number of valid annotators per post."""
+    annotator_counts = Counter(len(valid_annotators(post.get("annotators", []))) for post in posts)
+    return dict(annotator_counts)
+
+def annotator_requires_rationale(ann):
+    return (
+        #ann.get("label") in {"offensive", "hatespeech"} and
+        "Women" in ann.get("target", [])
+    )
+
+def has_complete_rationales(post):
+    
+    """ Return True if all annotators with 'Women' target have a rationale that is not None.
+    Ignore rationales for 'None' targets.  """
+    
+    annotators = post.get("annotators", [])
+    rationales = post.get("rationales", [])
+
+    # rationale index
+    rationale_idx = 0
+    for ann in annotators:
+        if "Women" in ann.get("target", []):
+            # Check that a corresponding rationale exists
+            if rationale_idx >= len(rationales) or rationales[rationale_idx] is None:
+                return False
+            rationale_idx += 1  # advance only for "Women" targets
         else:
-            if current_span > 0:
-                spans.append(current_span)
-            current_span = 0
+            # skip rationales for "None" targets
+            continue
 
-    if current_span > 0:
-        spans.append(current_span)
+    return True
 
-    return spans, marked_tokens
+""" def has_complete_rationales(post):
+    
+    Return True if all annotators with 'Women' in target have a rationale that is not None.
+    Ignore rationales for other targets.
+    
+    annotators = post.get("annotators", [])
+    rationales = post.get("rationales", [])
 
+    # Extract rationales only for "Women" targets
+    women_rationales = [
+        r for ann, r in zip(annotators, rationales)
+        if "Women" in ann.get("target", [])
+    ]
+
+    # Check that all these rationales exist and are not None
+    return all(r is not None for r in women_rationales) """
+
+
+
+def count_posts_missing_rationales(posts):
+    return sum(
+        not has_complete_rationales(post)
+        for post in posts
+    )
+
+
+def compute_rationale_word_agreement(posts):
+    agreement = Counter({
+        "all_zero": 0,
+        "two_zero_one": 0,
+        "one_zero_two": 0,
+        "all_one": 0
+    })
+
+    for post in posts:
+        tokens = post["post_tokens"]
+        num_tokens = len(tokens)
+        annotators = valid_annotators(post.get("annotators", []))
+        raw_rationales = post.get("rationales", [])
+
+        # Build rationale vectors aligned to annotators
+        rationales = []
+        rationale_idx = 0
+
+        for ann in annotators:
+            if annotator_requires_rationale(ann):
+                rationales.append(raw_rationales[rationale_idx])
+                rationale_idx += 1
+            else:
+                rationales.append([0] * num_tokens)
+
+        # Safety check (optional but recommended)
+        assert len(rationales) == 3
+
+        for t in range(num_tokens):
+            ones = sum(r[t] for r in rationales)
+
+            if ones == 0:
+                agreement["all_zero"] += 1
+            elif ones == 1:
+                agreement["two_zero_one"] += 1
+            elif ones == 2:
+                agreement["one_zero_two"] += 1
+            else:
+                agreement["all_one"] += 1
+
+    return dict(agreement)
+
+
+def targets_women_or_none_only(annotators):
+    """
+    Returns True iff:
+    - every annotator has a non-empty target list
+    - all targets are restricted to {"Women", "None"}
+    """
+    allowed = {"Women", "None"}
+    for ann in annotators:
+        targets = ann.get("target", [])
+        if not targets:  # exclude empty target annotations
+            return False
+        if not set(targets).issubset(allowed):
+            return False
+    return True
+
+def has_women_target(annotators):
+    """Returns True if at least one annotator includes 'Women' as a target."""
+    return any("Women" in ann.get("target", []) for ann in annotators)
+
+def all_none_target(annotators):
+    """Returns True if all annotators labeled the target as exactly ['None'].""" 
+    return all(ann.get("target") == ["None"] for ann in annotators)
+
+def is_harmful_post(annotators):
+    """Returns True if at least one annotator labeled the post as offensive or hatespeech."""
+    return any(ann.get("label") in {"offensive", "hatespeech"} for ann in annotators)
+
+def classify_severity(annotators):
+    """
+    Classifies a post based on majority harmful label:
+    - predominantly_hatespeech: ≥2 hatespeech labels
+    - predominantly_offensive: ≥2 offensive labels
+    - normal: all normal
+    - mixed: anything else
+    """
+    labels = [ann.get("label") for ann in annotators]
+    if all(label == "normal" for label in labels):
+        return "normal"
+    if labels.count("hatespeech") >= 2:
+        return "predominantly_hatespeech"
+    if labels.count("offensive") >= 2:
+        return "predominantly_offensive"
+    return "mixed"
+
+
+# -----------------------------
+# Main analysis
+# -----------------------------
 
 def perform_raw_data_analysis():
-    """
-    Analyze HateXplain dataset for women-targeted harmful content.
-
-    Outputs:
-    - Dataset quality metrics (annotator agreement)
-    - Sexism detection subset characteristics
-    - Linguistic patterns of harmful language
-    """
-
-    # Load data
+    """Analyzes HateXplain dataset and outputs structured statistics."""
+    
+    # Load dataset
     with (RAW_DATA_DIR / "dataset.json").open("r", encoding="utf-8") as f:
         posts = list(json.load(f).values())
 
     total_posts = len(posts)
+    print(f"Analyzing {total_posts} posts...\n")
 
-    # Global metrics
-    all_targets = set()
-    target_counts = Counter()
-    label_agreement_dist = defaultdict(int)
+    # Dataset-wide counters
+    dataset_target_counts = Counter()
+    dataset_severity_counts = Counter({
+        "normal": 0,
+        "predominantly_offensive": 0,
+        "predominantly_hatespeech": 0,
+        "mixed": 0
+    })
 
-    # Women-specific metrics
-    women_posts = {
-        "total": 0,
-        "intersectional": 0,
-        "hatespeech_counts": defaultdict(int),
-        "offensive_counts": defaultdict(int),
-        "women_target_counts": defaultdict(int),
-        "high_agreement": 0,  # All annotators agree
-        "moderate_agreement": 0,  # Majority agrees
-        "low_agreement": 0,  # Single annotator
-    }
+    # Filtered subset (Women/None)
+    posts_with_women_target = []
+    posts_with_all_none_target = []
+    harmful_posts = []
+    non_harmful_posts = []
 
-    # Span analysis (women-only targets)
-    span_data = {
-        "lengths": [],
-        "harmful_tokens_all": [],  # For POS analysis (includes stopwords)
-        "post_vocab_sets": [],  # For document frequency
-        "vocab_counter": Counter(),  # For total occurrences
-        "posts_analyzed": 0,
-        "posts_empty_rationales": 0,
-        "total_tokens": 0,
-    }
+    # Women-targeted & harmful
+    women_harmful_count = 0
 
-    # Process posts
-    for idx, post in enumerate(posts):
+    # Vocab counter
+    women_harmful_vocab_occurrences = Counter()
+    women_harmful_vocab_docfrequency = Counter()
+
+    # -----------------------------
+    # Single pass over posts
+    # -----------------------------
+    for post in posts:
         annotators = post.get("annotators", [])
-        tokens = post.get("post_tokens", [])
-        rationales = post.get("rationales", [])
-
         if not annotators:
             continue
 
-        # Analyze annotations
-        labels = []
-        harmful_targets = set()
-        hs_count = off_count = women_count = 0
-
+        # Annotation-level target counts
         for ann in annotators:
-            label = ann.get("label")
-            labels.append(label)
             targets = [t for t in ann.get("target", []) if t != "None"]
+            dataset_target_counts.update(targets)
 
-            all_targets.update(targets)
-            target_counts.update(targets)
+        # Compute dataset-wide severity
+        severity = classify_severity(annotators)
+        dataset_severity_counts[severity] += 1
 
-            if label in ("hatespeech", "offensive"):
-                harmful_targets.update(targets)
-                if label == "hatespeech":
-                    hs_count += 1
-                else:
-                    off_count += 1
+    # -----------------------------
+    # Filter Women/None-only posts
+    # -----------------------------    
+    
+    women_none_posts = [
+        post for post in posts
+        if targets_women_or_none_only(valid_annotators(post.get("annotators", [])))
+    ]
 
-                if "Women" in targets:
-                    women_count += 1
+    # -----------------------------
+    # Data Quality Filtering
+    # -----------------------------  
 
-        # Track label agreement
-        label_counts = Counter(labels)
-        max_agreement = max(label_counts.values())
-        label_agreement_dist[max_agreement] += 1
+    # Missing rationale counts
+    missing_rationales_posts = count_posts_missing_rationales(women_none_posts)
+    
+    # Annotator counts
+    annotator_count_stats = compute_annotator_counts(women_none_posts)
 
-        # Skip if no women targeting
-        if women_count == 0:
+    # Replace your cleaned_posts definition with this:
+
+    cleaned_posts = [
+    post for post in women_none_posts
+    if len(post.get("annotators", [])) == 3
+    and has_complete_rationales(post)
+]
+    """cleaned_posts = []
+      for post in women_none_posts:
+        annotators = post.get("annotators", [])
+        if len(annotators) != 3:
             continue
 
-        # Women-targeted harmful post found
-        women_posts["total"] += 1
-        women_posts["hatespeech_counts"][hs_count] += 1
-        women_posts["offensive_counts"][off_count] += 1
-        women_posts["women_target_counts"][women_count] += 1
+        rationales = post.get("rationales", [])
+        rationale_idx = 0
+        valid = True
 
-        if len(harmful_targets) > 1 and "Women" in harmful_targets:
-            women_posts["intersectional"] += 1
+        for ann in annotators:
+            if "Women" in ann.get("target", []):
+                # **Discard if missing rationale**
+                if rationale_idx >= len(rationales) or rationales[rationale_idx] is None:
+                    valid = False
+                    break
+                rationale_idx += 1
 
-        # Determine agreement level
-        num_ann = len(annotators)
-        if max_agreement == num_ann and women_count == num_ann:
-            women_posts["high_agreement"] += 1
-        elif max_agreement >= (num_ann + 1) // 2 and women_count >= (num_ann + 1) // 2:
-            women_posts["moderate_agreement"] += 1
+        if valid:
+            cleaned_posts.append(post) """
+
+
+
+    """ cleaned_posts = [
+    post for post in women_none_posts
+    if len(valid_annotators(post.get("annotators", []))) == 3
+    and has_complete_rationales(post)
+] """
+
+    print(f"Filtered to {len(cleaned_posts)} posts with exactly 3 annotators and complete rationales")
+    total_posts_with_3_annotators_and_complete_rationales = len(cleaned_posts)
+
+    all_women = 0
+    two_women = 0
+    one_women = 0
+    all_none = 0
+   
+
+    for post in cleaned_posts:
+        annotators = valid_annotators(post.get("annotators", []))
+
+        has_women = has_women_target(annotators)
+        is_none_only = all_none_target(annotators)
+        harmful = is_harmful_post(annotators)
+
+        num_women = sum("Women" in ann.get("target", []) for ann in annotators)
+        if num_women == 3:
+            all_women +=1
+        elif num_women ==2:
+            two_women +=1
+        elif num_women ==1:
+            one_women +=1
+        elif num_women == 0:
+            all_none +=1
+
+
+        if has_women:
+            posts_with_women_target.append(post)
+        if is_none_only:
+            posts_with_all_none_target.append(post)
+        if harmful:
+            harmful_posts.append(post)
         else:
-            women_posts["low_agreement"] += 1
+            non_harmful_posts.append(post)
 
-        # Extract spans (only for women-exclusive targets)
-        if harmful_targets == {"Women"} and rationales:
-            span_data["total_tokens"] += len(tokens)
-            post_vocab = set()
-            span_extracted = False
+        # Women-targeted & harmful severity counts
+        if has_women and harmful:
+            seen_tokens = set()
+            women_harmful_count += 1
 
-            for ann_idx, ann in enumerate(annotators):
-                if (
-                    ann.get("label") in ("hatespeech", "offensive")
-                    and "Women" in ann.get("target", [])
-                    and ann_idx < len(rationales)
-                ):
+            rationales = post.get("rationales", [])
+            rationale_idx = 0
 
-                    rationale = rationales[ann_idx]
-                    if len(rationale) != len(tokens):
-                        continue
+            for ann in annotators:
+                targets = [t for t in ann.get("target", []) if t != "None"]
+                if targets:
+                    if ann.get("label") in {"offensive", "hatespeech"}:
+                        if "Women" in ann.get("target", []):
+                            if rationale_idx < len(rationales) and rationales[rationale_idx]:
+                                rationale = rationales[rationale_idx]
+                                tokens = post["post_tokens"]
+                                for token, flag in zip(tokens, rationale):
+                                    token_lower = token.lower()
+                                    if flag and token_lower not in STOPWORDS:                  
+                                        women_harmful_vocab_occurrences[token_lower] += 1
+                                        if token_lower not in seen_tokens:
+                                            women_harmful_vocab_docfrequency[token_lower] += 1
+                                            seen_tokens.add(token_lower)
+                    rationale_idx += 1
+        
 
-                    span_extracted = True
-                    spans, marked_tokens = extract_spans_and_tokens(rationale, tokens)
-                    span_data["lengths"].extend(spans)
-                    span_data["harmful_tokens_all"].extend(marked_tokens)
+    
+    """ all_women = sum(count for pattern, count in agreement_counter.items() if set(pattern) == {"Women"})
+    one_women = sum(count for pattern, count in agreement_counter.items() if pattern.count("Women") == 1 and pattern.count("None") == 2)
+    two_women = sum(count for pattern, count in agreement_counter.items() if pattern.count("Women") == 2 and pattern.count("None") == 1)
+    all_none = sum(count for pattern, count in agreement_counter.items() if set(pattern) == {"None"}) """
+    rationale_word_agreement = compute_rationale_word_agreement(cleaned_posts)
 
-                    # Collect unique words for this post (stopword-filtered)
-                    for token in marked_tokens:
-                        token_lower = token.lower()
-                        if (
-                            token_lower not in STOPWORDS
-                            and len(token_lower) > 1
-                            and token_lower.isalpha()
-                        ):
-                            post_vocab.add(token_lower)
-                            span_data["vocab_counter"][token_lower] += 1
+    # Vocab statistics
+    total_occurrences = sum(women_harmful_vocab_occurrences.values())
+    unique_keywords = len(women_harmful_vocab_occurrences)
+    lexical_diversity = round(unique_keywords / total_occurrences, 3) if total_occurrences else 0
 
-            if post_vocab:
-                span_data["post_vocab_sets"].append(post_vocab)
-                span_data["posts_analyzed"] += 1
-            elif span_extracted:
-                span_data["posts_empty_rationales"] += 1
+    top_20_by_occurrence = women_harmful_vocab_occurrences.most_common(20)
+    top_20_by_doc_freq = women_harmful_vocab_docfrequency.most_common(20)
 
-    # POS tagging (batch process all harmful tokens)
-    pos_counts = Counter()
-    if span_data["harmful_tokens_all"]:
-        tagged = nltk.pos_tag(span_data["harmful_tokens_all"])
-        for _, tag in tagged:
-            if tag.startswith("NN"):
-                pos_counts["noun"] += 1
-            elif tag.startswith("JJ"):
-                pos_counts["adjective"] += 1
-            elif tag.startswith("VB"):
-                pos_counts["verb"] += 1
-            else:
-                pos_counts["other"] += 1
 
-    total_pos = sum(pos_counts.values())
-
-    # Calculate document frequency
-    doc_freq = Counter()
-    for vocab_set in span_data["post_vocab_sets"]:
-        doc_freq.update(vocab_set)
-
-    # Build results
+    # -----------------------------
+    # Build results JSON
+    # -----------------------------
     results = {
         "dataset_overview": {
+            "description": "Full dataset statistics, including post-level severity and target counts.",
             "total_posts": total_posts,
-            "annotators_per_post": 3,
-            "labels": ["normal", "offensive", "hatespeech"],
-            "target_groups": sorted(all_targets),
-            "target_counts": target_counts,
-            "women_annotations": {
-                "count": target_counts.get("Women", 0),
-                "percentage_of_all_targets": (
-                    round(
-                        100
-                        * target_counts.get("Women", 0)
-                        / sum(target_counts.values()),
-                        1,
-                    )
-                    if target_counts
-                    else 0
-                ),
-            },
-            "label_distribution": {
-                "normal": (
-                    sum(label_counts[label] for label in ["normal"])
-                    if "label_counts" in locals()
-                    else 0
-                ),
-                "offensive": (
-                    sum(label_counts[label] for label in ["offensive"])
-                    if "label_counts" in locals()
-                    else 0
-                ),
-                "hatespeech": (
-                    sum(label_counts[label] for label in ["hatespeech"])
-                    if "label_counts" in locals()
-                    else 0
-                ),
-            },
+            "annotation_level_target_counts": dict(dataset_target_counts),
+            "post_severity_distribution": dict(dataset_severity_counts),
         },
-        "annotation_quality": {
-            "description": "Inter-annotator agreement on labels across all posts",
-            "perfect_agreement": {
-                "posts": label_agreement_dist[3],
-                "percentage": round(100 * label_agreement_dist[3] / total_posts, 1),
+        
+       "filtered_subset": {
+            "description": (
+                "Posts where all annotator targets are restricted to 'Women' or 'None' "
+                "(no empty targets)."
+            ),
+            "subset_size": len(women_none_posts),
+            "percentage_of_dataset": round(100 * len(women_none_posts) / total_posts, 2),
+            "data_quality_and_cleaning": {
+                "description": "From the Women/None-only subset, we filter posts to ensure data quality: "
+                "exactly 3 annotators and complete rationales where expected, i.e. for annotators with non-none targets.",
+                "annotator_count_distribution": annotator_count_stats,
+                "posts_missing_rationales": missing_rationales_posts,
+                "cleaned_dataset_size": total_posts_with_3_annotators_and_complete_rationales,
+                
             },
-            "majority_agreement": {
-                "posts": label_agreement_dist[2],
-                "percentage": round(100 * label_agreement_dist[2] / total_posts, 1),
+            "harmfulness_breakdown": {
+                "harmful_posts": len(harmful_posts),
+                "non_harmful_posts": len(non_harmful_posts),
             },
-            "no_agreement": {
-                "posts": label_agreement_dist[1],
-                "percentage": round(100 * label_agreement_dist[1] / total_posts, 1),
+            "target_breakdown": {
+                "posts_with_women_target": len(posts_with_women_target),
+                "posts_with_none_target": len(posts_with_all_none_target),
             },
-        },
-        "women_targeted_subset": {
-            "description": "Posts with at least one harmful label (hatespeech/offensive) targeting women",
-            "total_posts": women_posts["total"],
-            "percentage_of_dataset": round(100 * women_posts["total"] / total_posts, 1),
-            "intersectionality": {
-                "posts_targeting_multiple_groups": women_posts["intersectional"],
-                "percentage": (
-                    round(100 * women_posts["intersectional"] / women_posts["total"], 1)
-                    if women_posts["total"]
-                    else 0
-                ),
-            },
-            "severity_distribution": {
-                "description": "Number of annotators marking as hatespeech or offensive",
-                "predominantly_hatespeech": {
-                    "posts": women_posts["hatespeech_counts"][2]
-                    + women_posts["hatespeech_counts"][3],
-                    "percentage": (
-                        round(
-                            100
-                            * (
-                                women_posts["hatespeech_counts"][2]
-                                + women_posts["hatespeech_counts"][3]
-                            )
-                            / women_posts["total"],
-                            1,
-                        )
-                        if women_posts["total"]
-                        else 0
-                    ),
+            "annotator_agreement": {
+                "target_agreement": {
+                    "all_women": all_women,
+                    "two_women": two_women,
+                    "one_women": one_women,
+                    "all_none": all_none,
                 },
-                "predominantly_offensive": {
-                    "posts": women_posts["offensive_counts"][2]
-                    + women_posts["offensive_counts"][3],
-                    "percentage": (
-                        round(
-                            100
-                            * (
-                                women_posts["offensive_counts"][2]
-                                + women_posts["offensive_counts"][3]
-                            )
-                            / women_posts["total"],
-                            1,
-                        )
-                        if women_posts["total"]
-                        else 0
+                "rationale_word_agreement": {
+                    "description": (
+                        "Word-level agreement on rationale annotations for the Women/None-only subset. "
+                        "Posts include exactly three annotators. Annotators with non-harmful labels "
+                        "are treated as providing all-zero rationales."
                     ),
-                },
-                "mixed_or_borderline": {
-                    "posts": women_posts["low_agreement"],
-                    "percentage": (
-                        round(
-                            100 * women_posts["low_agreement"] / women_posts["total"], 1
-                        )
-                        if women_posts["total"]
-                        else 0
-                    ),
-                },
-            },
-            "confidence_levels": {
-                "description": "Agreement on harmful label AND women target",
-                "high": {
-                    "posts": women_posts["high_agreement"],
-                    "percentage": (
-                        round(
-                            100 * women_posts["high_agreement"] / women_posts["total"],
-                            1,
-                        )
-                        if women_posts["total"]
-                        else 0
-                    ),
-                },
-                "moderate": {
-                    "posts": women_posts["moderate_agreement"],
-                    "percentage": (
-                        round(
-                            100
-                            * women_posts["moderate_agreement"]
-                            / women_posts["total"],
-                            1,
-                        )
-                        if women_posts["total"]
-                        else 0
-                    ),
-                },
-                "low": {
-                    "posts": women_posts["low_agreement"],
-                    "percentage": (
-                        round(
-                            100 * women_posts["low_agreement"] / women_posts["total"], 1
-                        )
-                        if women_posts["total"]
-                        else 0
-                    ),
-                },
-            },
-            "span_annotations": {
-                "posts_with_usable_spans": span_data["posts_analyzed"],
-                "posts_with_empty_spans": span_data["posts_empty_rationales"],
-                "coverage": (
-                    round(100 * span_data["posts_analyzed"] / women_posts["total"], 1)
-                    if women_posts["total"]
-                    else 0
-                ),
-            },
-        },
-        "harmful_language_patterns": {
-            "description": "Analysis of women-exclusive harmful spans (hatespeech/offensive)",
-            "note": f"Based on {span_data['posts_analyzed']} posts where women was the only harmful target",
-            "span_characteristics": {
-                "total_spans": len(span_data["lengths"]),
-                "avg_span_length": (
-                    round(sum(span_data["lengths"]) / len(span_data["lengths"]), 2)
-                    if span_data["lengths"]
-                    else 0
-                ),
-                "max_span_length": (
-                    max(span_data["lengths"]) if span_data["lengths"] else 0
-                ),
-                "multi_word_span_ratio": (
-                    round(
-                        len([s for s in span_data["lengths"] if s > 1])
-                        / len(span_data["lengths"]),
-                        2,
-                    )
-                    if span_data["lengths"]
-                    else 0
-                ),
-                "avg_harmful_tokens_per_post": (
-                    round(sum(span_data["lengths"]) / span_data["posts_analyzed"], 1)
-                    if span_data["posts_analyzed"]
-                    else 0
-                ),
-                "harmful_density_percentage": (
-                    round(
-                        sum(span_data["lengths"]) / span_data["total_tokens"] * 100, 1
-                    )
-                    if span_data["total_tokens"]
-                    else 0
-                ),
-            },
-            "vocabulary": {
-                "unique_keywords": len(span_data["vocab_counter"]),
-                "total_occurrences": sum(span_data["vocab_counter"].values()),
-                "lexical_diversity": (
-                    round(
-                        len(span_data["vocab_counter"])
-                        / sum(span_data["vocab_counter"].values()),
-                        3,
-                    )
-                    if span_data["vocab_counter"]
-                    else 0
-                ),
-            },
-            "pos_distribution": {
-                "description": "Part-of-speech analysis of ALL harmful tokens (including stopwords)",
-                "noun_pct": (
-                    round(100 * pos_counts["noun"] / total_pos, 1) if total_pos else 0
-                ),
-                "adjective_pct": (
-                    round(100 * pos_counts["adjective"] / total_pos, 1)
-                    if total_pos
-                    else 0
-                ),
-                "verb_pct": (
-                    round(100 * pos_counts["verb"] / total_pos, 1) if total_pos else 0
-                ),
-                "other_pct": (
-                    round(100 * pos_counts["other"] / total_pos, 1) if total_pos else 0
-                ),
-            },
-            "top_harmful_words": {
-                word: {
-                    "doc_frequency": count,
-                    "doc_percentage": (
-                        round(100 * count / span_data["posts_analyzed"], 1)
-                        if span_data["posts_analyzed"]
-                        else 0
-                    ),
-                    "total_occurrences": span_data["vocab_counter"][word],
-                    "avg_per_post": (
-                        round(span_data["vocab_counter"][word] / count, 1)
-                        if count
-                        else 0
-                    ),
+                    "counts": rationale_word_agreement
                 }
-                for word, count in doc_freq.most_common(50)
-            },
+       },
         },
+        "women_targeted_harmful_posts": {
+            "description": (
+                "Posts in the filtered subset that target Women and are harmful "
+                "(at least one annotator)."
+            ),
+            "total_posts": women_harmful_count,
+            "vocabulary_statistics": {
+                "total_keyword_occurrences": total_occurrences,
+                "unique_keywords": unique_keywords,
+                "lexical_diversity": lexical_diversity,
+                "top_20_keywords_by_occurrence": top_20_by_occurrence,
+                "top_20_keywords_by_document_frequency": top_20_by_doc_freq
+            }
+        }
     }
 
-    # Save
+    # -----------------------------
+    # Save results
+    # -----------------------------
     output_path = RESULTS_DIR / "analysis_results.json"
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with output_path.open("w", encoding="utf-8") as f:
         json.dump(results, f, indent=2)
 
+    print(f"✓ Results saved to {output_path}")
     return results
-
-
-if __name__ == "__main__":
-    perform_raw_data_analysis()
