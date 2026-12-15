@@ -1,0 +1,23 @@
+\section{Dataset Preprocessing}\label{sec:data-preprocessing}
+
+As described in Section~\ref{sec:dataset}, the HateXPlain dataset consists of posts annotated by three independent annotators. For each post, annotators assign one of three labels, \textbf{hateful}, \textbf{offensive}, or \textbf{normal}. They also identify the target community, defined as the group targeted by hateful or offensive content, and provide word-level rationales indicating which words support their labeling decision.
+
+\subsection{Post-Level Filtering}
+
+To adapt the HateXPlain dataset for the identification of hateful or offensive language directed toward women, we apply a series of filtering steps at the post level. We retain only posts for which the target community is labeled as \textbf{Women} by all three annotators, or labeled as \textbf{Women} by one or two annotators and as \textbf{None} by the remaining annotator(s). In addition, we retain posts labeled as \textbf{None} by all three annotators. Posts targeting any other group (e.g. African people) are excluded.
+
+We additionally exclude posts for which one or more annotators label the target as \textbf{Women} but do not provide corresponding word-level rationales. Since the objective of this work is word-level identification of harmful language, the absence of rationales prevents reliable supervision at the word level and such posts are therefore removed.
+
+This filtering procedure ensures that the resulting dataset contains exclusively posts that either express misogynistic language directed toward women or contain no hateful or offensive content, with complete and consistent word-level annotations.
+
+The original dataset consists of 20{,}148 posts. After filtering, the dataset is reduced to 4{,}522 posts, comprising 3{,}914 posts labeled with \textbf{None} as the target, 288 posts labeled exclusively with \textbf{Women}, and 320 posts with mixed \textbf{Women}/\textbf{None} labels. This distribution reveals a substantial class imbalance at the post level, with the majority of posts not containing hateful or offensive language. We discuss how this imbalance is addressed in Section~\ref{sec:task-1}.
+
+\subsection{Word-Level Label Construction}
+
+We construct word-level supervision using the rationale annotations provided by the HateXPlain annotators. Each word is annotated as either contributing (1) or not contributing (0) to the hateful or offensive classification of the post.
+
+Our initial approach considered hard binary labeling based on majority voting, whereby a word would be labeled as harmful if at least two annotators identified it as such, and as non-harmful otherwise. However, analysis of the annotations revealed substantial inter-annotator disagreement at the word level. To better capture this uncertainty, we move beyond hard binary labels and instead adopt soft labels.
+
+Specifically, each word is assigned a continuous label defined as the proportion of annotators who marked the word as harmful, computed as the number of positive annotations divided by the total number of annotators. This formulation preserves information about annotator disagreement and provides a smoother supervision signal during training.
+
+These soft word-level labels form the ground-truth supervision for the harmful word classification task described in Section~\ref{sec:task-1}.

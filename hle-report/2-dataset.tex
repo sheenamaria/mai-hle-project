@@ -1,0 +1,100 @@
+\section{HateXPlain Dataset}\label{sec:dataset}
+
+The HateXPlain dataset is a benchmark resource for explainable hate speech detection, introduced by Mathew et al.~\cite{mathew2020hatexplain} and accepted at AAAI 2021. It is publicly available via Huggingface and contains annotated social media posts collected from Twitter and Gab and covering multiple dimensions of harmful language. Each post is annotated by three independent annotators with respect to three aspects: the \emph{label}, indicating whether the post is \emph{hatespeech}, \emph{offensive}, or \emph{normal}; the \emph{target group}, specifying the demographic or community affected (e.g., \emph{Women}, \emph{African}, or \emph{Muslims}); and the \emph{rationales}, which are token-level spans justifying the labeling decisions, with a binary value of 1 indicating the token contributes to the harmful label. 
+
+Entries are stored in JSON format, with each post including a unique \texttt{post\_id}, the list of annotator decisions, the tokenized post content (\texttt{post\_tokens}), and corresponding rationale annotations. Users should note that the dataset contains offensive and hateful content and must be handled responsibly.
+
+\subsection{Dataset Format}
+
+A typical dataset entry is as follows:
+
+\begin{verbatim}
+"1165819983701643266_twitter": {
+    "post_id": "1165819983701643266_twitter", 
+    "annotators": [
+        {"label": "offensive", "annotator_id": 4, "target": ["Women"]}, 
+        {"label": "offensive", "annotator_id": 7, "target": ["Women"]}, 
+        {"label": "normal", "annotator_id": 16, "target": ["None"]}
+    ], 
+    "rationales": [
+        [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0], 
+        [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0]
+    ], 
+    "post_tokens": ["sex", "be", "so", "good", "a",
+        "bitch", "be", "slow","stroking", "and", "crying"]}
+\end{verbatim}
+
+Here, \texttt{post\_id} uniquely identifies each post; \texttt{annotators[label]} contains the label assigned by each annotator; \texttt{annotators[annotator\_id]} specifies the annotator’s ID; \texttt{annotators[target]} lists targeted communities; \texttt{rationales} provides binary token-level annotations; and \texttt{post\_tokens} contains the tokenized post content.
+
+\subsection{Dataset Overview}
+
+The HateXplain dataset consists of 20{,}148 posts, each annotated by exactly three annotators. At the post level, we aggregated annotations into four severity categories based on majority vote: \emph{normal}, \emph{predominantly offensive}, \emph{predominantly hatespeech}, and \emph{mixed}. A post is labeled \emph{predominantly offensive} or \emph{predominantly hatespeech} if at least two annotators assign the respective label, \emph{normal} if all annotators agree on normal, and \emph{mixed} otherwise. Across the full dataset, 5{,}124 posts are labeled as normal, 5{,}480 as predominantly offensive, 5{,}935 as predominantly hatespeech, and 3{,}609 as mixed.
+
+At the annotation level, target group frequencies are highly imbalanced. The most frequently annotated targets include \emph{African}, \emph{Islam}, and \emph{Women}, with \emph{Women} appearing in 6{,}126 annotations. Figure~\ref{fig:dataset_overview} summarizes the post-level severity distribution and the eight most frequent annotation targets, highlighting \emph{Women} as a central focus of this study.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{plots/analysis_plots/dataset_overview.png}
+    \caption{Post-level severity distribution and top eight annotation target groups in HateXplain.}
+    \label{fig:dataset_overview}
+\end{figure}
+
+\subsection{Data Filtering}
+
+To focus on content targeting women unambiguously, we extract posts in which annotators assign targets restricted to the set \{\emph{Women}, \emph{None}\}, excluding posts with empty or intersectional target annotations (e.g., \emph{Women} and \emph{African}) to avoid confounding effects.
+
+We further enforce data quality constraints by requiring exactly three annotators per post and complete rationale annotations for all annotators who target \emph{Women}. Posts lacking these annotations are excluded.
+
+The resulting subset is smaller than the full dataset, with the majority of posts labeled as \emph{None} and a minority including at least one annotator targeting \emph{Women}, reflecting a strong post-level imbalance. For preprocessing and model training, we adopt slightly less strict constraints to expand the available data while maintaining annotation quality.
+
+Figure~\ref{fig:subset_vs_rest} illustrates the relative size and composition of this subset compared to the full dataset.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.6\textwidth]{plots/analysis_plots/subset_vs_rest_dataset.png}
+    \caption{Distribution of the Women/None-only subset relative to the full dataset.}
+    \label{fig:subset_vs_rest}
+\end{figure}
+
+
+\subsection{Annotator Agreement in the Women/None Subset}
+
+\subsubsection{Target-Level Agreement}
+
+We analyze target agreement across annotators within the cleaned subset. Full agreement on \emph{Women} as the target occurs in 176 posts, while 245 posts exhibit majority agreement (two annotators). In 79 posts, only a single annotator targets \emph{Women}. The remaining 3{,}914 posts show unanimous agreement on \emph{None}.
+
+As shown in Figure~\ref{fig:annotator_agreement}, while explicit agreement on \emph{Women} is relatively common among women-targeted posts, the dataset is dominated by posts unanimously labeled as \emph{None}.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.6\textwidth]{plots/analysis_plots/target_agreement.png}
+    \caption{Annotator target agreement in the Women/None-only subset.}
+    \label{fig:annotator_agreement}
+\end{figure}
+
+\subsubsection{Rationale Word-Level Agreement}
+
+To assess consistency at the token level, we compute word-level agreement over rationale annotations. Annotators who do not label a post as harmful are treated as providing all-zero rationales. Across the cleaned subset, the majority of tokens (95{,}671) are unanimously labeled as non-rationale. Partial agreement is observed for 1{,}336 tokens marked by exactly one annotator and 529 tokens marked by two annotators. Only 196 tokens achieve full agreement across all annotators.
+
+Figure~\ref{fig:rationale_word_agreement} highlights the sparsity of rationale annotations and the limited degree of full consensus, reflecting the inherent subjectivity of identifying harmful spans.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.6\textwidth]{plots/analysis_plots/rationale_word_agreement.png}
+    \caption{Distribution of word-level rationale agreement in the Women/None-only subset.}
+    \label{fig:rationale_word_agreement}
+\end{figure}
+
+\subsection{Harmful Vocabulary Targeting Women}
+
+We analyze the vocabulary of women-targeted harmful posts within the cleaned subset. To focus on semantically meaningful content, common stop words are excluded from all vocabulary statistics. In total, 2{,}201 harmful token occurrences are observed across 500 posts, spanning 614 unique word types, resulting in a lexical diversity of 0.279. The most frequent terms include explicitly derogatory words such as \emph{bitch}, \emph{hoe}, and \emph{slut}. Figure~\ref{fig:harmful_vocabulary} presents the top tokens ranked by total occurrences and document frequency, along with a cumulative coverage curve.
+
+These findings indicate that a small set of highly recurrent, content-bearing terms accounts for a substantial portion of harmful content, directly motivating token-level masking and rewriting strategies in subsequent modeling stages.
+
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=1\textwidth]{plots/analysis_plots/women_harmful_vocabulary.png}
+    \caption{Harmful vocabulary targeting women: frequency-based analysis.}
+    \label{fig:harmful_vocabulary}
+\end{figure}

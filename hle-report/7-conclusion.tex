@@ -1,0 +1,20 @@
+\section{Conclusion}
+
+This work introduced \textsc{SheWrite}, a two-stage pipeline for detecting and mitigating misogynistic and gender-based abusive language in social media text. By separating token-level detection from context-aware rewriting, it provides targeted interventions that preserve fluency and meaning.
+
+In terms of harmful word classification, the achieved performance can be considered good given the multiple challenges involved, including the limited availability of misogynistic data, severe class imbalance at both the inter- and intra-post levels, and a non-negligible degree of annotator disagreement.
+
+The rewriting component effectively neutralizes offensive terms while maintaining grammaticality and semantic intent. Reliable detoxification is achieved with robust fallback mechanisms, while more context-aware models produce fluent and semantically rich rewrites, illustrating a trade-off between safety and creative contextual understanding.
+
+Limitations include dataset sparsity, low annotator agreement, and the informal, noisy nature of social media text, which can hinder both detection and rewriting. Automated metrics provide useful signals but cannot fully capture nuanced or subtle harm.
+
+Future work should extend \textsc{SheWrite} beyond overtly misogynistic language to subtler forms of sexism, leverage larger and more diverse datasets across platforms and languages, improve data quality with higher annotator agreement, and explore advanced training techniques such as reinforcement learning or multi-task learning. Integrating detection and rewriting into an end-to-end, real-time system could enable practical applications in content moderation, assistive writing tools, or platforms encouraging safer online expression.
+
+Overall, \textsc{SheWrite} demonstrates strong potential to reduce gender-based harm in online spaces while preserving user expression, supporting more inclusive and responsible digital communication.
+
+
+
+% Summarize finding in short
+% Determine current shortcomings
+% Define possible future work
+% Discuss where SheWrite could be integrated (e.g. social media platforms)

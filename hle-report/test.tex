@@ -1,0 +1,50 @@
+\section{Task 1: Sexist Token Classification}\label{sec:task-1}
+
+As discussed in Section \ref{sec:data-preparation}, sexist token classification poses several intrinsic challenges. The dataset exhibits a strong imbalance at the post level, with many more posts not containing sexist speech than posts that do. In addition, within posts that include sexist language, harmful tokens are relatively sparse compared to non-harmful tokens. Finally, the task involves a degree of subjectivity, as judgments of harmfulness often depend on context and interpretation, which is reflected in the observed annotator disagreement.
+
+These characteristics make harmful token classification a demanding task. In the following subsections, we present the approach we adopt to address these challenges, describe the experimental setup, and report the results obtained through our experiments.
+
+\subsection{Experiments}
+To identify effective strategies for sexist token detection, we evaluate three model architectures under a controlled experimental setup. The dataset consists of filtered posts annotated with soft token labels reflecting annotator agreement and is split into training, validation, and test sets using a 70--20--10 partition.
+
+To address the pronounced class imbalance, where only 328 out of 4{,}242 posts contain sexist speech, we vary the training data distribution using the parameter \texttt{ng\_keep\_prob}. This parameter controls the proportion of negative-only posts retained during training, with values \texttt{ng\_keep\_prob} $\in \{0, 0.1, 0.25, 0.3, 1\}$. The extreme settings 0 and 1 correspond to positive-only training and no subsampling, respectively, while intermediate values allow us to study the trade-off between recall and precision. Negative sampling is applied only to the training data, while validation and test sets preserve the original distribution.
+
+For each value of \texttt{ng\_keep\_prob}, each model is trained using all hyperparameter combinations defined in Section~\ref{subsubsec:hyperparameters}. Hyperparameter selection is performed using three training epochs per configuration and validation performance measured by the soft token-level F1 score. For the best-performing configuration of each model and training regime, we subsequently tune the decision threshold on the validation set by sweeping \texttt{thresholds} $\in \{0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7\}$ and selecting the threshold that maximizes the hard token-level F1 score.
+
+Finally, each model is retrained using its selected hyperparameters and decision threshold for 20 epochs following the training procedure described in Section~\ref{subsubsec:training}. Final evaluation is performed once on the held-out test set, reporting hard token-level F1, precision, recall, and confusion matrices.
+
+\subsubsection{Models}
+In order to assess how different forms of pretraining influence sexist token classification, we evaluate three transformer-based models that differ in their training data and objectives: a general-purpose language model (BERT), a hate-domain-adapted model (HateBERT), and a toxicity-focused model (ToxicBERT).
+
+\paragraph{BERT (uncased)}
+We begin with the BERT base uncased model as a strong general-purpose baseline. BERT is pretrained on large-scale English corpora and captures rich syntactic and semantic representations of language \cite{bert}. Although it is not explicitly trained on hateful or abusive content, its broad linguistic knowledge makes it a suitable starting point for token-level classification. We use the uncased variant, as capitalization in user-generated content is often inconsistent and does not reliably convey semantic information. As a general-domain model, BERT provides a neutral reference against which the impact of domain-specific pretraining can be assessed. We further assume that, due to the lack of exposure to abusive language during pretraining, BERT may benefit from unfreezing a larger portion of its encoder during fine-tuning.
+
+\paragraph{HateBERT}
+HateBERT is a domain-adapted variant of BERT that is obtained by further pretraining the BERT base uncased model on a large corpus of abusive and hateful Reddit posts \cite{hatebert}. This additional pretraining exposes the model to linguistic patterns, slurs, and contextual cues that are characteristic of online hate speech communities. We include HateBERT to examine whether exposure to explicitly hateful discourse improves the detection of sexist and harmful tokens. In contrast to BERT, HateBERT is expected to be particularly sensitive to group-targeting language and implicitly abusive expressions, and may therefore require less adaptation during fine-tuning.
+
+\paragraph{ToxicBERT}
+ToxicBERT is a BERT-based model trained within the Detoxify framework on large-scale toxicity classification datasets from the Jigsaw challenges \cite{toxicbert}. Unlike HateBERT, which is adapted to a specific hate-domain corpus, ToxicBERT is optimized directly for the task of toxicity detection across a wide range of abusive language categories, including insults, threats, obscenity, and identity-based hate. We include ToxicBERT to evaluate how a task-oriented toxicity model transfers to fine-grained sexist token classification. While ToxicBERT is not specialized exclusively for sexism or hate communities, its training objective emphasizes discriminating harmful language from benign content, making it complementary to HateBERT’s domain-focused adaptation.
+
+Taken together, these three models represent complementary perspectives: BERT provides general linguistic competence, HateBERT captures patterns specific to hate-driven online discourse, and ToxicBERT reflects task-oriented learning of abusive language. This combination allows us to assess how different forms of pretraining, namely general-domain, hate-domain, and toxicity-task-focused pretraining, influence performance on sexist token classification.
+
+\subsubsection{Training}
+Training is performed for ten epochs using the AdamW optimizer. We experimented with several loss functions to address the severe class imbalance at the token level. Initially, we employed \texttt{BCEWithLogitsLoss} with hard binary labels and applied positive class weighting to counteract the imbalance. While this approach improved optimization stability, it remained dominated by the large number of easy negative tokens and led to conservative predictions with low recall.
+
+We then applied \texttt{BCEWithLogitsLoss} to soft token labels derived from annotator agreement. This formulation better captured label uncertainty, but still treated all tokens equally during optimization. As a result, learning continued to be driven primarily by abundant non-harmful tokens, limiting further gains in recall.
+
+Finally, we adopted a focal loss formulation to explicitly focus learning on informative and difficult examples. Focal loss extends binary cross-entropy by down-weighting well-classified tokens and amplifying the contribution of misclassified or uncertain tokens. We use a focusing parameter $\gamma = 2.0$, which controls the strength of this down-weighting, and a class-balancing parameter $\alpha = 0.75$, which increases the relative importance of harmful tokens. This combination proved most effective in mitigating extreme imbalance and substantially improved the model’s ability to detect rare harmful tokens.
+
+\subsubsection{Hyperparameter Grid}
+For all three models, we evaluate a common hyperparameter grid that varies the depth of encoder unfreezing, the learning rate, and the aggregation strategy used to obtain word-level predictions. Specifically, we test \texttt{unfreeze\_layers} $\in \{3, 4, 5\}$, learning rates \texttt{lr} $\in \{5 \times 10^{-6}, 1 \times 10^{-5}\}$, and aggregation strategies \texttt{aggregation} $\in \{\texttt{first}, \texttt{max\_prob}\}$. This results in a total of 12 hyperparameter combinations per model.
+
+We explore different levels of encoder unfreezing to assess how much adaptation is required for each model. We hypothesize that the general-purpose BERT uncased model may benefit from unfreezing more layers, as it has not been pretrained on toxic or hateful language. In contrast, the domain- and task-adapted models, HateBERT and ToxicBERT, are expected to require less extensive retraining, given their prior exposure to abusive language during pretraining.
+
+In addition, we vary the learning rate to identify stable and effective combinations of learning rate and unfreezing depth. In general, deeper unfreezing necessitates smaller learning rates in order to maintain stable training and prevent catastrophic forgetting.
+
+Finally, we evaluate different aggregation strategies to obtain word-level predictions from subword-level outputs. Because predictions are produced at the subword level rather than the word level, an aggregation step is required. We compare using the prediction of the first subword with selecting the maximum predicted probability across all subwords to assess how aggregation choices influence downstream performance.
+
+\subsection{Results}
+% Discuss results comparing models
+% Discuss results comparing hyperparameter grids explored
+
+

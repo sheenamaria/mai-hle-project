@@ -1,0 +1,6 @@
+\section{Methodology}\label{sec:methodology}
+This section outlines the methodology adopted in this work. We begin by preprocessing and preparing the HateXPlain dataset, as described in Section~\ref{sec:data-preprocessing}. Building on this foundation, we propose a two-stage pipeline designed to identify and mitigate misogynistic language in text.
+
+The first stage of the pipeline addresses word-level classification. Given an input text, the objective is to label each word as either harmful (i.e. misogynistic) or non-harmful with respect to misogynistic speech. To this end, we explore multiple model architectures and hyperparameter configurations. The model and parameter setting that achieves the strongest performance is selected as the final word-level classifier. Details of this task are provided in Section~\ref{sec:task-1}.
+
+The predictions produced by the first stage are subsequently used as input to the second stage, which focuses on rewriting the original text by imputing or generating alternative expressions for the identified harmful components. As in the first stage, we experiment with different models and hyperparameter choices to optimize the fluency, coherence, and semantic fidelity of the rewritten text. This task is described in detail in Section~\ref{sec:task-2}.

@@ -1,0 +1,141 @@
+\section{Task 1: Misogynistic Word Classification}\label{sec:task-1}
+
+As discussed in Section \ref{sec:data-preprocessing}, harmful word classification poses several intrinsic challenges. The dataset exhibits a strong imbalance at the post level, with many more posts not containing misogynistic speech than posts that do. In addition, within posts that include misogynistic language, harmful words are relatively sparse compared to non-harmful words. Finally, the task involves a degree of subjectivity, as judgments of harmfulness often depend on context and interpretation, which is reflected in the observed annotator disagreement.
+
+These characteristics make harmful word classification a demanding task. In the following subsections, we present the approach we adopt to address these challenges, describe the experimental setup, and report the results obtained through our experiments.
+
+\subsection{Experiments}
+To identify effective strategies for misogynistic word detection, we evaluate three model architectures, as described in Section~\ref{subsubsec:models}, within a controlled experimental framework. The dataset comprises filtered posts annotated with soft word labels derived from annotator agreement and is divided into training, validation, and test sets following a 70--20--10 partition.
+
+To ensure comparability across experimental conditions, we employ stratified splitting at the post level. Specifically, the train, validation, and test sets are constructed such that they preserve the same proportions of posts in which all annotators marked the content as misogynistic toward women, posts with mixed annotations (some annotators marked sexism while others did not), and posts unanimously labeled as non-misogynistic. This stratification ensures that differences in model performance cannot be attributed to variations in the composition of the evaluation data.
+
+To address the pronounced class imbalance in the dataset, where only 288 out of 4{,}522 posts contain misogynistic speech, we vary the training data distribution using the parameter \texttt{ng\_keep\_prob}. % QUESTION: WHERE ARE THESE NUMBERS COMING FROM AND WHY ARE THEY DIFFERENT COMPARED TO THE ONES MENTIONED IN THE PREPROCESSING SECTION ??
+This parameter controls the proportion of negative-only posts retained during training. We evaluate values \texttt{ng\_keep\_prob} $\in \{0.3, 0.4, 0.5, 0.6\}$, where the extreme settings 0 and 1 correspond to positive-only training and no subsampling, respectively. Importantly, negative sampling is applied \emph{after} the train--validation--test split and affects only the training data. The validation and test sets therefore remain fixed across all experiments, ensuring fair and consistent comparison between different values of \texttt{ng\_keep\_prob}. Intermediate values allow us to examine how gradually reintroducing negative-only posts affects the balance between recall and precision.
+
+For each value of \texttt{ng\_keep\_prob}, each model is trained using all hyperparameter combinations defined in Section~\ref{subsubsec:hyperparameter-grid}, following the training setup described in Section~\ref{subsubsec:training}. Hyperparameter selection is performed using five training epochs per configuration, with performance measured by the soft word-level F1 score on the validation set. For each model and training regime, the hyperparameter configuration achieving the highest validation score is selected.
+
+Using the selected hyperparameters, each model is then retrained for 20 epochs following the same training procedure. After retraining, the decision threshold is tuned by sweeping \texttt{thresholds} $\in {0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7}$ and selecting the threshold that maximizes the hard word-level F1 score on the validation set.
+
+Finally, each model is evaluated once on the held-out test set using its selected decision threshold, reporting hard token-level F1, precision, recall, and confusion matrices.
+
+\subsubsection{Models}\label{subsubsec:models}
+In order to assess how different forms of pretraining influence misogynistic word classification, we evaluate three transformer-based models that differ in their training data and objectives: a general-purpose language model (BERT), a hate-domain-adapted model (HateBERT), and a toxicity-focused model (ToxicBERT).
+
+\paragraph{BERT (uncased)}
+We begin with the BERT base uncased model as a strong general-purpose baseline. BERT is pretrained on large-scale English corpora and captures rich syntactic and semantic representations of language \cite{bert}. Although it is not explicitly trained on hateful or abusive content, its broad linguistic knowledge makes it a suitable starting point for word-level classification. We use the uncased variant, as capitalization in user-generated content is often inconsistent and does not reliably convey semantic information. As a general-domain model, BERT provides a neutral reference against which the impact of domain-specific pretraining can be assessed. We further assume that, due to the lack of exposure to abusive language during pretraining, BERT may benefit from unfreezing a larger portion of its encoder during fine-tuning.
+
+\paragraph{HateBERT}
+HateBERT is a domain-adapted variant of BERT that is obtained by further pretraining the BERT base uncased model on a large corpus of abusive and hateful Reddit posts \cite{hatebert}. This additional pretraining exposes the model to linguistic patterns, slurs, and contextual cues that are characteristic of online hate speech communities. We include HateBERT to examine whether exposure to explicitly hateful discourse improves the detection of misogynistic and harmful words. In contrast to BERT, HateBERT is expected to be particularly sensitive to group-targeting language and implicitly abusive expressions, and may therefore require less adaptation during fine-tuning.
+
+\paragraph{ToxicBERT}
+ToxicBERT is a BERT-based model trained within the Detoxify framework on large-scale toxicity classification datasets from the Jigsaw challenges \cite{toxicbert}. Unlike HateBERT, which is adapted to a specific hate-domain corpus, ToxicBERT is optimized directly for the task of toxicity detection across a wide range of abusive language categories, including insults, threats, obscenity, and identity-based hate. We include ToxicBERT to evaluate how a task-oriented toxicity model transfers to fine-grained misogynistic word classification. While ToxicBERT is not specialized exclusively for sexism or hate communities, its training objective emphasizes discriminating harmful language from benign content, making it complementary to HateBERT’s domain-focused adaptation.
+
+Taken together, these three models represent complementary perspectives: BERT provides general linguistic competence, HateBERT captures patterns specific to hate-driven online discourse, and ToxicBERT reflects task-oriented learning of abusive language. This combination allows us to assess how different forms of pretraining, namely general-domain, hate-domain, and toxicity-task-focused pretraining, influence performance on misogynistic word classification.
+
+\subsubsection{Hyperparameter Search}\label{subsubsec:hyperparameter-grid}
+For all three models, we evaluate a common hyperparameter grid that varies the depth of encoder unfreezing, the learning rate, and the aggregation strategy used to obtain word-level predictions. Specifically, we test \texttt{unfreeze\_layers} $\in \{3, 4, 5\}$, learning rates \texttt{lr} $\in \{5 \times 10^{-6}, 1 \times 10^{-5}\}$, and aggregation strategies \texttt{aggregation} $\in \{\texttt{first}, \texttt{max\_prob}\}$. This results in a total of 12 hyperparameter combinations per model.
+
+We explore different levels of encoder unfreezing to assess how much adaptation is required for each model. We hypothesize that the general-purpose BERT uncased model may benefit from unfreezing more layers, as it has not been pretrained on toxic or hateful language. In contrast, the domain- and task-adapted models, HateBERT and ToxicBERT, are expected to require less extensive retraining, given their prior exposure to abusive language during pretraining.
+
+In addition, we vary the learning rate to identify stable and effective combinations of learning rate and unfreezing depth. In general, deeper unfreezing necessitates smaller learning rates in order to maintain stable training and prevent catastrophic forgetting.
+
+Finally, we evaluate different aggregation strategies to obtain word-level predictions from token-level outputs. Because predictions are produced at the subword level rather than the word level, an aggregation step is required. We compare using the prediction of the first subword with selecting the maximum predicted probability across all subwords to assess how aggregation choices influence downstream performance.
+
+\subsubsection{Training Procedure}\label{subsubsec:training}
+Models are trained using the AdamW optimizer with a mini-batch size of 8. Training is performed over a fixed number of epochs, with shorter runs of five epochs used during hyperparameter selection and longer runs of twenty epochs used for final model training and evaluation.
+
+A central challenge during training is the severe class imbalance at the word level, where harmful words are vastly outnumbered by non-harmful words. To address this, we experiment with several loss formulations. Initially, we employ \texttt{BCEWithLogitsLoss} with hard binary labels and positive class weighting to counteract the imbalance. While this approach improves optimization stability compared to an unweighted loss, training remains dominated by the large number of easy negative words, resulting in conservative predictions and limited recall for harmful words.
+
+We next apply \texttt{BCEWithLogitsLoss} to soft word labels derived from annotator agreement. This formulation allows the model to incorporate uncertainty in the annotations and provides a smoother training signal. However, because all words contribute equally to the loss, optimization continues to be driven primarily by abundant non-harmful words, which constrains further improvements in recall.
+
+We additionally explore a multi-task objective that combines word-level loss with a sentence-level classification loss. While this auxiliary objective improves sentence-level discrimination, we observe that the sentence-level loss quickly dominates optimization. As a result, the model prioritizes identifying whether a sentence contains any harmful content rather than learning precise word-level boundaries, leading to degraded word-level localization performance. Since accurate word-level prediction is the primary goal of this work, we do not pursue this approach further.
+
+Finally, we adopt a focal loss formulation to explicitly focus learning on informative and difficult examples at the word level. Focal loss extends binary cross-entropy by down-weighting well-classified tokens and increasing the relative contribution of misclassified or uncertain words. We use a focusing parameter $\gamma = 2.0$ to control the strength of this effect and a class-balancing parameter $\alpha = 0.75$ to increase the influence of harmful words during optimization. This loss formulation proves most effective in mitigating extreme imbalance and leads to substantially improved detection of rare harmful words.
+
+\subsection{Results}
+
+\subsubsection{Results on Validation}
+
+During hyperparameter search, we jointly explored combinations of learning rate, number of unfrozen transformer layers, and the aggregation strategy used to convert subword-level predictions into word-level predictions. Figure~\ref{fig:validation_ul_lr} shows the effect of varying the learning rate and the number of unfrozen layers. Across all three models, a learning rate of \(1\times10^{-5}\) consistently outperformed \(5\times10^{-6}\), independent of the degree of unfreezing. Contrary to our initial expectation, smaller learning rates did not lead to improved performance at higher levels of unfreezing within the evaluated grid. It is possible that for more extensive unfreezing, learning rates below \(1\times10^{-5}\) would be beneficial; however, this setting was not explored.
+
+Regarding the extent of fine-tuning, all models benefited from unfreezing and updating a larger portion of the encoder. In particular, unfreezing seven layers yielded higher validation scores for BERT, ToxicBERT, and HateBERT. Although one might expect the domain-specific models (ToxicBERT and HateBERT), which were pre-trained on toxic and hateful language, to require less fine-tuning than the generic BERT model, this trend was not observed within the tested parameter grid. One plausible explanation is that unfreezing higher layers in these domain-adapted models may modify representations that already capture task-relevant information about toxic or hateful language. Consequently, the expected advantage of reduced fine-tuning for these models may not emerge unless a wider and more fine-grained range of unfreezing depths is considered.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=\textwidth]{plots/task-1/grouped_ul_lr.png}
+    \caption{Validation performance as a function of the number of unfrozen layers and the learning rate, averaged over the aggregation strategy and \texttt{ng\_keep\_prob}.}
+    \label{fig:validation_ul_lr}
+\end{figure}
+
+Additionally, we evaluated different aggregation strategies for mapping subword-level predictions to word-level scores, namely \texttt{first} and \texttt{max\_prob}. The corresponding validation results are shown in Figure~\ref{fig:validation_aggregation}. Across all models, the \texttt{first} aggregation strategy consistently achieved slightly higher validation scores than \texttt{max\_prob}. However, the observed differences were marginal, suggesting that the choice of aggregation strategy had little impact on validation performance. This may in part be due to the limited number of training epochs used during hyperparameter search, as more pronounced differences could emerge with longer training schedules.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.5\textwidth]{plots/task-1/grouped_aggregation.png}
+    \caption{Validation performance as a function of the aggregation strategy, averaged over the number of unfrozen layers, learning rate, and \texttt{ng\_keep\_prob}.}
+    \label{fig:validation_aggregation}
+\end{figure}
+
+For each model and \texttt{ng\_keep\_prob} setting, we selected the best-performing hyperparameter configuration and subsequently evaluated a range of decision thresholds on the validation set to determine how to convert soft prediction scores into hard binary labels. The resulting validation performance across thresholds is shown in Figure~\ref{fig:validation_thresholds}. Overall, the selected thresholds vary across models and training regimes, reflecting differences in model calibration and confidence. However, the optimal thresholds generally lie close to 0.5, with no extreme values from the evaluated grid (e.g. 0.25 or 0.7) being selected.
+
+For BERT, thresholds slightly above 0.5 consistently yielded higher validation performance, suggesting that the model tends to assign relatively higher confidence scores to positive predictions, which require stricter thresholding to achieve optimal precision--recall balance. In contrast, ToxicBERT exhibited the opposite behavior, with thresholds below 0.5 more frequently preferred. This indicates that ToxicBERT produces comparatively lower confidence scores for positive predictions, making more permissive thresholds beneficial. HateBERT, on the other hand, showed optimal thresholds clustered close to 0.5, suggesting more balanced calibration between positive and negative predictions.
+
+One might further expect that increasing the proportion of negative samples during training (i.e. higher \texttt{ng\_keep\_prob}) would lead to lower optimal thresholds, as exposure to more negative examples could reduce the model’s confidence in predicting positive labels. While this trend is observable for ToxicBERT, it is less pronounced for BERT and not consistently reflected in HateBERT. In particular, HateBERT requires the highest threshold at the largest \texttt{ng\_keep\_prob}, indicating that the relationship between negative sampling and threshold calibration is model-dependent.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=\textwidth]{plots/task-1/thresholds_subplots.png}
+    \caption{Effect of the decision threshold on validation hard F1 for each model and \texttt{ng\_keep\_prob} setting.}
+    \label{fig:validation_thresholds}
+\end{figure}
+
+\subsubsection{Results on Test}
+
+The best-performing configuration for each architecture uses an \texttt{ng\_keep\_prob} of 0.4 for BERT, 0.3 for ToxicBERT, and 0.6 for HateBERT. Both BERT and ToxicBERT employ the same hyperparameters: seven unfrozen encoder layers, a learning rate of $1\times10^{-5}$, the \texttt{first} aggregation strategy, and a decision threshold of 0.65. HateBERT uses the same learning rate, number of unfrozen layers, and aggregation strategy, but with a slightly lower threshold of 0.6.
+
+Figure~\ref{fig:test_results} compares the best-performing configuration of each architecture in terms of precision, recall, F1, and accuracy. As accuracy is strongly influenced by class imbalance, we focus our discussion on precision, recall, and F1. BERT achieves the highest F1 score (0.50), followed closely by ToxicBERT (0.495) and HateBERT (0.491), indicating comparable overall performance across models. While BERT and HateBERT attain slightly higher precision, ToxicBERT exhibits higher recall. In the context of offensive language detection, this trade-off may be preferable, as higher recall ensures that a larger proportion of harmful tokens are identified, even at the cost of reduced precision.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=\textwidth]{plots/task-1/test_results_metrics.png}
+    \caption{Test set results of the best-performing model for each architecture.}
+    \label{fig:test_results}
+\end{figure}
+
+
+Figure~\ref{fig:test_cm} provides further insight through the confusion matrices. All three models demonstrate strong discrimination of non-offensive tokens, reflected by a large number of true negatives and relatively few false positives, particularly for BERT and HateBERT. In contrast, identifying offensive tokens remains more challenging across architectures. ToxicBERT detects a greater number of positive tokens than the other models, consistent with its higher recall, but all models exhibit considerable uncertainty in this class.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=\textwidth]{plots/task-1/test_confusion_matrices.png}
+    \caption{Test set confusion matrices of the best-performing model for each architecture.}
+    \label{fig:test_cm}
+\end{figure}
+
+At first glance, the obtained results may appear modest; however, it is important to consider the challenging conditions under which the task was performed. The dataset exhibits extreme class imbalance at the post level. The majority of posts do not contain any harmful content (3914/4522), a smaller fraction consists of mixed cases where annotators disagree on whether the post is misogynistic (320/4522), and only a limited number of posts are unanimously annotated as misogynistic (288/4522). Although negative sampling was applied during training via \texttt{ng\_keep\_prob}, the training data still contained substantially more negative than positive examples.
+
+This imbalance is further amplified at the word level. Within posts, non-harmful tokens occur far more frequently than harmful ones, introducing a second level of class imbalance. In addition to these inter- and intra-post imbalances, the overall amount of available training data for harmful content is relatively small, which further constrains the model’s ability to learn robust representations for rare and nuanced cases.
+
+Beyond data scarcity and imbalance, the task is rendered particularly difficult by substantial annotator disagreement at the word level. Figure~\ref{fig:annotator_agreement} illustrates the distribution of annotator agreement on the test set. While annotators frequently agree on non-harmful tokens, an effect that is also influenced by their overwhelming prevalence, agreement on harmful tokens is considerably lower. This is reflected in the relatively high counts for partial agreement levels (0.33 and 0.66) compared to full agreement (1.0). In other words, even professional annotators rarely reach unanimous consensus on which specific words are harmful. Under such conditions, it is unreasonable to expect a model to achieve near-perfect agreement at the word level.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.7\textwidth]{plots/task-1/annotator_agreement.png}
+    \caption{Distribution of Annotator Agreement on Test Set.}
+    \label{fig:annotator_agreement}
+\end{figure}
+
+Figure~\ref{fig:model_confidence} further illustrates the relationship between annotator agreement and the confidence of the best-performing model (BERT). The model shows high confidence when annotators are in full agreement, both for clearly non-harmful tokens (0.0) and clearly harmful tokens (1.0). In contrast, confidence drops markedly for tokens with partial annotator agreement (0.33 and 0.66), suggesting that model uncertainty closely reflects human disagreement. The model is particularly uncertain for tokens labeled as harmful by two out of three annotators (0.66), while tokens marked as harmful by only one annotator (0.33) are generally assigned low predicted probabilities. This behavior can be attributed to the relative sparsity of positive training examples compared to negative ones, which amplifies model uncertainty in cases of ambiguous positive labels.
+
+Despite these challenges, including severe class imbalance at both the post and token levels, limited positive training data, and substantial annotator disagreement, the model demonstrates meaningful learning behavior. It does not degenerate into trivial solutions such as predicting all tokens as harmful or all as non-harmful. Instead, it achieves a reasonable balance between precision and recall. These results indicate that the model captures non-trivial patterns in the data, even though absolute performance metrics such as F1 must be interpreted in light of the task’s inherent ambiguity.
+
+There remains considerable room for improvement. A key direction for future work is increasing the amount of harmful training data through additional targeted annotation or carefully designed data augmentation strategies that preserve harmful intent, such as controlled paraphrasing or context-preserving span modifications. Beyond data expansion, future work could explore more expressive ways of leveraging annotator disagreement through dynamic decision thresholds. While model predictions are currently thresholded using values optimized on validation data, the soft ground-truth labels are thresholded at 0.5, which may be suboptimal for cases with partial annotator agreement. Allowing decision thresholds to vary as a function of annotator agreement could better align model decisions with human uncertainty. Finally, incorporating annotator agreement as an auxiliary supervision signal may help the model more effectively distinguish between confidently harmful content and genuinely borderline cases.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.7\textwidth]{plots/task-1/model_vs_annotators.png}
+    \caption{Best Model Confidence vs Annotator Agreement on Test Set.}
+    \label{fig:model_confidence}
+\end{figure}
+
+

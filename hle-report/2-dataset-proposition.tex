@@ -1,0 +1,61 @@
+\section{HateXPlain Dataset}\label{sec:dataset}
+
+-> Finde ich gut so. Ich würde noch added, dass obwohl sie von token-level und post tokens etc. sprechen werden wir von nun an von word-level sprechen um besser unterscheiden zu können da bei tokens es nicht klar ist ob es words oder subwords sind und weil bei uns die harmfulness/hate prediction auf subword level passiert und wir die finalen predictions aber auf word-level machen. 
+
+\subsection{Dataset Format}
+
+-> Finde ich auch gut würde evtl ein Beispiel nehmen von target Women. 
+
+\subsection{Dataset Overview}
+
+-> Sehr schöne graphs würde ich genau so lassen 
+
+\subsection{Women-Targeted or Neutral Posts}
+Hier sagen von diesen 20148 posts interessieren uns 4522 posts. Nämlich die, die entweder neutral sind oder women targeten. Es gäbe auch noch die die verschiedene targets haben e.g. Women und African aber die ignorieren wir gekonnt da wir dann nicht mehr genau sagen können welche tokens sexist-hateful oder african-hateful sind. 
+
+\subsection{Post-Level Imbalance}
+Zeigen es gibt viel mehr posts mit target None wie target women. 
+
+\subsection{Post-Level Annotator Agreement}
+-> Ich würde zeigen von diesen 4522 posts -> aufpassen! gewisse posts haben nur 2 annotators!
+a) Bei wie vielen posts sind sich alle einig Target ist woman? (Women, Women, Women)
+b) Bei wie vielen posts sagt einer target women - die anderen none (Women, None, None)
+c) Bei wie vielen posts sagen zwei target women - die anderen none (Women, Women, None)
+d) Bei vie vielen sind sich alle einig Target ist None? (None, None, None)
+
+Ich bin hier auf die Schlussfolgerung gekommen Annotators sind sich ziemlich uneinig.
+
+\subsection{Word-Level Annotator Agreement}
+Ich würde hier zeigen für alle posts, wo mindestens ein annotator sagt women, und die anderen none
+also (Women, Women, Women) oder (Women, None, None) oder (Women, Women, None) -> aufpassen! gewisse posts haben nur 2 annotators! 
+
+FRAGE: Warum wollen wir diese posts filtern? An sich sagt es ja trotzdem viel aus wenn 2 von 2 annotators target women haben oder normal
+
+-> Total number of words zählen dann bei wieviele
+a) sagen alle 0
+b) sagt einer 1 rest 0
+c) sagen zwei 1 rest 0
+d) sagen alle 1
+
+Ich bin hier auf die Schlussfolgerung gekommen Annotators sind sich hier SEHR uneinig. aldo viele b) und c) cases und weniger d cases. 
+
+\subsection{Data Quality} Eventuell if we care (ich filter die später eh)
+Bei diesen 4522 posts
+a) Bei wie vielen gibt es keine 3 annotators?
+b) Bei wie vieln posts fehlen die rationales obwohl target women da wäre?
+
+\subsection{Women-Targeted Posts: Severity and Intersectionality}
+
+-> Würde ich wahrscheinlich eher weglassen einfach weil es in unserem use case keine rolle spielt wie severe es ist. egal ob hatespeech oder offensive für uns spielt vor allem das target eine rolle. 
+
+\subsection{Linguistic Analysis of Women-Exclusive Harmful Content}
+
+-> Würde ich evtl. weglassen falls das für dich in Ordnung wäre. Sind zwar schöne graphs aber weiss nicht wie wir diese informationen inkorporieren. 
+
+\subsection{Harmful Vocabulary}
+
+-> Finde ich gut.
+
+\subsection{Span-Level Characteristics}
+
+-> Würde ich evtl. weglassen falls das für dich in Ordnung wäre. Sind zwar schöne graphs aber weiss nicht wie wir diese informationen inkorporieren. 

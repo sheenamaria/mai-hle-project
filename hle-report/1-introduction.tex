@@ -1,0 +1,20 @@
+\section{Introduction}
+
+Online hate speech remains a pervasive and escalating problem, with misogynistic and sexist language constituting one of its most widespread and harmful forms. Recent work shows that online misogyny is not limited to isolated offensive remarks, but increasingly manifests as coordinated harassment, threats, and intimidation that actively silence women and restrict their participation in digital spaces \cite{alma9941727728905131}. As such, the digital abuse of women represents a serious social and human rights concern, amplified by the scale and affordances of modern social media platforms.
+
+Addressing this challenge requires automated moderation systems that can operate at scale. However, most existing approaches focus solely on detection and removal, treating harmful content as a binary decision. While effective at flagging abuse, such methods are often overly destructive, removing entire messages even when only a small portion is harmful and offering no mechanism for corrective intervention. This motivates the need for alternative approaches that can mitigate harm while preserving legitimate expression.
+
+In this project, we present \textsc{SheWrite}, a two-stage pipeline for automatic text detoxification. SheWrite identifies harmful language at the token level and selectively rewrites offensive components while preserving overall meaning. Using the HateXPlain dataset (Section~\ref{sec:dataset}), we decompose detoxification into two stages: harmful token detection (Task~1, Section~\ref{sec:task-1}) and harmful token imputation via controlled text generation (Task~2, Section~\ref{sec:task-2}). The overall methodology and preprocessing pipeline are described in Sections~\ref{sec:methodology} and~\ref{sec:data-preprocessing}. Through this pipeline, we aim to demonstrate that targeted rewriting can serve as a scalable and less destructive alternative to content removal, contributing to safer and more inclusive online discourse.
+
+
+
+% Explain problem of hate speech (especially towards women) maybe include statistics
+
+% Explain need for addressing hate speech online
+
+% Explain how our approach could automatically address hate speech by automatically detecting and imputing it
+
+% Briefly explain approach (i.e. we use HateXPlain dataset and first classify harmful tokens and then impute the harmful tokens by generating text)
+
+% Explain structure of report and reference corresponding sections
+

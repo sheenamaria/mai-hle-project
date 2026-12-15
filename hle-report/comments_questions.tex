@@ -1,0 +1,19 @@
+Things we need to address/change in the report:
+
+- The term "sexist" is kind of incorrect, as the dataset contains sentences that are harmful or hatespeech, but not necessarily sexist -> we can change the term sexist to mysoginistic or offensive towards women
+
+- the subset of data retained during preprocessing does not proprely consider that there are:
+    - cases where the target is women but the label is normal
+    - cases where the target is none but the label is harmful
+- it excludes rationales based on the existence of the women target, however in the description of the dataset it specifically states:  the rationales, i.e., the portions of the post on which their labeling decision (as hate, offensive or normal) is based.
+
+-> thus, there are many cases where a sentence is harmful, however not towards women e.g. "<user> holy fucking shit this is retarded im" labels "retarded" as harmful but target is none. Hence, we are actually not focusing solely on misogynistic words.
+
+-> this again makes task 2 more difficult, because we now have a mix of the following:
+- sentences that are harmful but target is none (e.g. the retarded sentence)
+- sentences that are harmful and target is women
+- sentences that are normal and target is women (or probably these are removed via missing rationale ???)
+
+SOLUTION:
+a) slightly modify preprocessing -> too much work to redo
+b) somehow hide this in the report as she will probably not check the details and all examples 

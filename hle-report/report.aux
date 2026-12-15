@@ -1,0 +1,110 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\bibstyle{plain}
+\citation{alma9941727728905131}
+\citation{mathew2020hatexplain}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{2}{section.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2}HateXPlain Dataset}{2}{section.2}\protected@file@percent }
+\newlabel{sec:dataset}{{2}{2}{HateXPlain Dataset}{section.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Dataset Format}{2}{subsection.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Dataset Overview}{3}{subsection.2.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Post-level severity distribution and top eight annotation target groups in HateXplain.}}{3}{figure.1}\protected@file@percent }
+\newlabel{fig:dataset_overview}{{1}{3}{Post-level severity distribution and top eight annotation target groups in HateXplain}{figure.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Data Filtering}{4}{subsection.2.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Distribution of the Women/None-only subset relative to the full dataset.}}{4}{figure.2}\protected@file@percent }
+\newlabel{fig:subset_vs_rest}{{2}{4}{Distribution of the Women/None-only subset relative to the full dataset}{figure.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.4}Annotator Agreement in the Women/None Subset}{4}{subsection.2.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {2.4.1}Target-Level Agreement}{4}{subsubsection.2.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {2.4.2}Rationale Word-Level Agreement}{4}{subsubsection.2.4.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Annotator target agreement in the Women/None-only subset.}}{5}{figure.3}\protected@file@percent }
+\newlabel{fig:annotator_agreement}{{3}{5}{Annotator target agreement in the Women/None-only subset}{figure.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Distribution of word-level rationale agreement in the Women/None-only subset.}}{5}{figure.4}\protected@file@percent }
+\newlabel{fig:rationale_word_agreement}{{4}{5}{Distribution of word-level rationale agreement in the Women/None-only subset}{figure.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.5}Harmful Vocabulary Targeting Women}{5}{subsection.2.5}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Harmful vocabulary targeting women: frequency-based analysis.}}{6}{figure.5}\protected@file@percent }
+\newlabel{fig:harmful_vocabulary}{{5}{6}{Harmful vocabulary targeting women: frequency-based analysis}{figure.5}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {3}Methodology}{6}{section.3}\protected@file@percent }
+\newlabel{sec:methodology}{{3}{6}{Methodology}{section.3}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Dataset Preprocessing}{6}{section.4}\protected@file@percent }
+\newlabel{sec:data-preprocessing}{{4}{6}{Dataset Preprocessing}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Post-Level Filtering}{7}{subsection.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Word-Level Label Construction}{7}{subsection.4.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5}Task 1: Misogynistic Word Classification}{7}{section.5}\protected@file@percent }
+\newlabel{sec:task-1}{{5}{7}{Task 1: Misogynistic Word Classification}{section.5}{}}
+\citation{bert}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Experiments}{8}{subsection.5.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {5.1.1}Models}{8}{subsubsection.5.1.1}\protected@file@percent }
+\newlabel{subsubsec:models}{{5.1.1}{8}{Models}{subsubsection.5.1.1}{}}
+\@writefile{toc}{\contentsline {paragraph}{BERT (uncased)}{8}{section*.2}\protected@file@percent }
+\citation{hatebert}
+\citation{toxicbert}
+\@writefile{toc}{\contentsline {paragraph}{HateBERT}{9}{section*.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{ToxicBERT}{9}{section*.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {5.1.2}Hyperparameter Search}{9}{subsubsection.5.1.2}\protected@file@percent }
+\newlabel{subsubsec:hyperparameter-grid}{{5.1.2}{9}{Hyperparameter Search}{subsubsection.5.1.2}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {5.1.3}Training Procedure}{10}{subsubsection.5.1.3}\protected@file@percent }
+\newlabel{subsubsec:training}{{5.1.3}{10}{Training Procedure}{subsubsection.5.1.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Results}{10}{subsection.5.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {5.2.1}Results on Validation}{10}{subsubsection.5.2.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Validation performance as a function of the number of unfrozen layers and the learning rate, averaged over the aggregation strategy and \texttt  {ng\_keep\_prob}.}}{11}{figure.6}\protected@file@percent }
+\newlabel{fig:validation_ul_lr}{{6}{11}{Validation performance as a function of the number of unfrozen layers and the learning rate, averaged over the aggregation strategy and \texttt {ng\_keep\_prob}}{figure.6}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Validation performance as a function of the aggregation strategy, averaged over the number of unfrozen layers, learning rate, and \texttt  {ng\_keep\_prob}.}}{12}{figure.7}\protected@file@percent }
+\newlabel{fig:validation_aggregation}{{7}{12}{Validation performance as a function of the aggregation strategy, averaged over the number of unfrozen layers, learning rate, and \texttt {ng\_keep\_prob}}{figure.7}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {5.2.2}Results on Test}{12}{subsubsection.5.2.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Effect of the decision threshold on validation hard F1 for each model and \texttt  {ng\_keep\_prob} setting.}}{13}{figure.8}\protected@file@percent }
+\newlabel{fig:validation_thresholds}{{8}{13}{Effect of the decision threshold on validation hard F1 for each model and \texttt {ng\_keep\_prob} setting}{figure.8}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces Test set results of the best-performing model for each architecture.}}{13}{figure.9}\protected@file@percent }
+\newlabel{fig:test_results}{{9}{13}{Test set results of the best-performing model for each architecture}{figure.9}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {10}{\ignorespaces Test set confusion matrices of the best-performing model for each architecture.}}{14}{figure.10}\protected@file@percent }
+\newlabel{fig:test_cm}{{10}{14}{Test set confusion matrices of the best-performing model for each architecture}{figure.10}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {11}{\ignorespaces Distribution of Annotator Agreement on Test Set.}}{15}{figure.11}\protected@file@percent }
+\newlabel{fig:annotator_agreement}{{11}{15}{Distribution of Annotator Agreement on Test Set}{figure.11}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {12}{\ignorespaces Best Model Confidence vs Annotator Agreement on Test Set.}}{16}{figure.12}\protected@file@percent }
+\newlabel{fig:model_confidence}{{12}{16}{Best Model Confidence vs Annotator Agreement on Test Set}{figure.12}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {6}Task 2: Harmful Token Imputation}{16}{section.6}\protected@file@percent }
+\newlabel{sec:task-2}{{6}{16}{Task 2: Harmful Token Imputation}{section.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.1}Experiments}{16}{subsection.6.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {6.1.1}T5 Base}{16}{subsubsection.6.1.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {6.1.2}Bert MLM}{17}{subsubsection.6.1.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {6.1.3}HateBERT MLM (POS)}{18}{subsubsection.6.1.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.2}Results}{18}{subsection.6.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {6.2.1}Evaluation Metrics}{18}{subsubsection.6.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.3}Quantitative Results}{20}{subsection.6.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Rewrite behavior and degree of modification.}{20}{section*.5}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Degree-of-change metrics across models}}{21}{table.1}\protected@file@percent }
+\newlabel{tab:rewrite_change_length}{{1}{21}{Degree-of-change metrics across models}{table.1}{}}
+\@writefile{toc}{\contentsline {paragraph}{Detoxification effectiveness.}{21}{section*.6}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Toxicity metrics comparison across models}}{21}{table.2}\protected@file@percent }
+\newlabel{tab:toxicity_metrics}{{2}{21}{Toxicity metrics comparison across models}{table.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {13}{\ignorespaces Comparison of average sentence toxicity before and after rewriting, as measured by the \texttt  {unitary/toxic-bert} model. A lower score indicates less toxicity. All three models demonstrate a similar and effective reduction in general toxicity.}}{21}{figure.13}\protected@file@percent }
+\newlabel{fig:task-2-toxicity-comparison}{{13}{21}{Comparison of average sentence toxicity before and after rewriting, as measured by the \texttt {unitary/toxic-bert} model. A lower score indicates less toxicity. All three models demonstrate a similar and effective reduction in general toxicity}{figure.13}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Self-consistency metrics comparison across models}}{22}{table.3}\protected@file@percent }
+\newlabel{tab:self_consistency_metrics}{{3}{22}{Self-consistency metrics comparison across models}{table.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {14}{\ignorespaces Comparison of the average sentence harmfulness score before and after rewriting. Scores are derived from our best-performing Task 1 classifier (BERT MLM POS), representing the project-specific definition of harm. A lower score is better.}}{22}{figure.14}\protected@file@percent }
+\newlabel{fig:task-2-harmfulness-comparison}{{14}{22}{Comparison of the average sentence harmfulness score before and after rewriting. Scores are derived from our best-performing Task 1 classifier (BERT MLM POS), representing the project-specific definition of harm. A lower score is better}{figure.14}{}}
+\@writefile{toc}{\contentsline {paragraph}{Fluency and meaning preservation.}{22}{section*.7}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {15}{\ignorespaces Fluency comparison on noisy social media text. All rewriting models reduce perplexity, indicating improved fluency, with T5 producing the most natural rewrites.}}{23}{figure.15}\protected@file@percent }
+\newlabel{fig:task-2-perplexity}{{15}{23}{Fluency comparison on noisy social media text. All rewriting models reduce perplexity, indicating improved fluency, with T5 producing the most natural rewrites}{figure.15}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Fluency metrics comparison across models}}{23}{table.4}\protected@file@percent }
+\newlabel{tab:fluency_metrics}{{4}{23}{Fluency metrics comparison across models}{table.4}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Meaning preservation comparison across models}}{24}{table.5}\protected@file@percent }
+\newlabel{tab:meaning_preservation}{{5}{24}{Meaning preservation comparison across models}{table.5}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {16}{\ignorespaces Average semantic similarity between original and rewritten sentences. Scores around 85\% reflect strong meaning preservation while still allowing sufficient semantic change to neutralize harmful content.}}{24}{figure.16}\protected@file@percent }
+\newlabel{fig:task-2-meaning}{{16}{24}{Average semantic similarity between original and rewritten sentences. Scores around 85\% reflect strong meaning preservation while still allowing sufficient semantic change to neutralize harmful content}{figure.16}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {17}{\ignorespaces The Successful Rewrite Rate for each model. This metric represents the percentage of rewritten sentences that were evaluated as completely "clean" (containing no harmful tokens) by our Task 1 classifier. A higher percentage indicates greater reliability.}}{25}{figure.17}\protected@file@percent }
+\newlabel{fig:task-2-success-rate}{{17}{25}{The Successful Rewrite Rate for each model. This metric represents the percentage of rewritten sentences that were evaluated as completely "clean" (containing no harmful tokens) by our Task 1 classifier. A higher percentage indicates greater reliability}{figure.17}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.4}Qualitative Results}{25}{subsection.6.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Justification for Model Improvements.}{25}{section*.8}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces Representative output examples: original and rewritten sentences.}}{26}{table.6}\protected@file@percent }
+\newlabel{tab:example_rewrites_task2}{{6}{26}{Representative output examples: original and rewritten sentences}{table.6}{}}
+\@writefile{toc}{\contentsline {paragraph}{Model strengths and weaknesses.}{26}{section*.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {7}Conclusion}{27}{section.7}\protected@file@percent }
+\bibdata{references}
+\bibcite{hatebert}{1}
+\bibcite{bert}{2}
+\bibcite{alma9941727728905131}{3}
+\bibcite{toxicbert}{4}
+\bibcite{mathew2020hatexplain}{5}
+\gdef \@abspage@last{29}

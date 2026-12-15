@@ -1,0 +1,76 @@
+\documentclass[titlepage]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[]{geometry}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{longtable}
+\usepackage{amsmath}
+\usepackage{tabularx}
+\usepackage{placeins}
+\usepackage{listings}
+\usepackage{xcolor}
+
+\definecolor{codegray}{gray}{0.95}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{codegray},   
+    commentstyle=\color{gray},
+    keywordstyle=\color{blue},
+    numberstyle=\tiny\color{gray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=4
+}
+
+\lstset{style=mystyle}
+
+
+
+\bibliographystyle{plain}
+
+\title{\textbf{SheWrite} \\ 
+An Approach to Detecting and Transforming Misogynistic Language \\[2em]
+\large Human Language Engineering}
+\author{Sheena Maria Lang, Nadine Jager, Victoria Christensen}
+\date{\today}
+
+
+\begin{document}
+
+\maketitle
+
+\newpage			
+\tableofcontents
+\newpage
+
+\input{1-introduction} 
+
+\input{2-dataset}
+
+\input{3-methodology}
+
+\input{4-data-preprocessing}
+
+\input{5-task-1}
+\newpage
+
+\input{6-task-2}
+
+\input{7-conclusion}
+
+\newpage
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,302 @@
+\section{Task 2: Harmful Token Imputation}\label{sec:task-2}
+% Explain what task 2 does (harmful token imputation) using text generation
+Task 2 builds on the word-level predictions from Task 1, which identifies harmful tokens in a post. Using these labels, harmful words are masked with placeholder tokens (e.g., \texttt{<extra\_id\_0>}) to indicate spans that require safe rewriting. The task then generates context-appropriate, non-harmful replacements for these masked spans, producing a rewritten version of the original text.
+
+All Task 2 models follow a unified interface that takes tokenized text and token-level labels as input and outputs a rewritten post. This design allows different models and masking strategies to be tested consistently, while maintaining flexibility in the choice of text generation approach.
+
+% Explain how we performed different experiments i.e. different models, pre- and postprocessing
+
+% Explain how we evaluate the approach (metrics)
+
+
+\subsection{Experiments}
+To address the task of harmful token imputation, we designed a series of experiments using different model architectures and strategies. Each experiment follows the same core methodology: the model receives the tokenized post and the corresponding binary labels from the best-performing Task 1 classifier. It then generates a rewritten version of the post. All models are evaluated using a unified set of metrics to allow for direct comparison. The primary variable across experiments is the strategy, which dictates the model and rewriting technique used.
+
+\subsubsection{T5 Base}
+% Describe model and why it makes sense for token imputation
+Our baseline approach utilizes the \texttt{t5-base} model, a powerful and versatile sequence-to-sequence Transformer. The pre-training objective for T5 included a "denoising" task where corrupted spans of text, marked by unique sentinel tokens (e.g., \texttt{\textless extra\_id\_0\textrangle}), were moved to the output. The model was trained to generate these missing spans. This pre-training task is functionally identical to our goal of filling in masked harmful spans, making T5 a natural and strong candidate for this form of token imputation.
+% Describe pre- and postprocessing techniques explored and why -> justification!
+
+\noindent The rewriting process for this model is implemented as follows:
+\begin{enumerate}
+\item \textbf{Span Masking:} The input text is processed to identify consecutive sequences (spans) of harmful tokens (where the label is 1). Each distinct span is replaced by a single, enumerated T5 sentinel token (e.g., \texttt{\textless extra\_id\_0\textrangle}, \texttt{\textless extra\_id\_1\textrangle}). This approach is more robust than single-word masking as it allows the model to replace an entire harmful phrase, such as ``stupid jerk,'' with a single, contextually appropriate replacement.
+
+\item \textbf{Text Generation:} The resulting masked sentence is fed to the \texttt{t5-base} model. The model's task is to generate the sequence of text that correctly fills in the masked spans, formatted with the corresponding sentinel tokens.
+
+\item \textbf{Span Reconstruction:} The generated output from the model is then parsed. The text associated with each sentinel token is extracted and substituted back into the masked sentence, producing the final, rewritten text.
+\end{enumerate}
+
+\noindent\textbf{Post-processing:} A key post-processing step, \texttt{strip</s>}, was identified as beneficial for this model. T5, like many sequence-to-sequence models, appends an end-of-sequence token (\texttt{</s>}) to its generation. This token is an artifact of the generation process and is not part of the desired natural language output. The \texttt{strip</s>} step programmatically removes this token and any extraneous whitespace, ensuring the final rewritten text is clean and well-formatted.
+
+\subsubsection{Bert MLM}
+% Describe model and why it makes sense for token imputation
+To contrast with T5's span-based generation, we implemented a strategy using a Masked Language Model (MLM), which is designed to predict single masked tokens based on their surrounding bidirectional context. For this, we used the general-purpose \texttt{bert-base-uncased} model. The goal was to test if this more constrained, word-for-word replacement approach could yield precise and fluent rewrites.
+
+\noindent Our baseline implementation followed a standard MLM methodology: each harmful token was replaced with a \texttt{[MASK]} token, and the model predicted the most probable valid word for each blank. This initial approach, however, suffered from a significant flaw:
+\begin{enumerate}
+\item \textbf{Token Deletion:} In cases where the model's top-k predictions for a \texttt{[MASK]} were all non-alphabetic (e.g., punctuation or sub-word fragments), our quality filter would reject them all. This resulted in the masked token being effectively deleted from the final output, shortening the sentence and often rendering it grammatically incomplete.
+\end{enumerate}
+\textbf{Improved Methodology with POS-Aware Fallback:} To solve the token deletion issue, a simple fallback (e.g., always inserting "person") was considered. However, we anticipated that such a naive approach would introduce grammatical errors, particularly with plural nouns (e.g., replacing "bitches" with "person"). To address both issues simultaneously, we engineered a more sophisticated strategy incorporating a linguistically-aware fallback mechanism.
+\begin{enumerate}
+\item \textbf{Part-of-Speech (POS) Tagging:} Before any masking occurs, the original input text is analyzed using the NLTK library to determine the POS tag (e.g., singular noun NN, plural noun NNS, adjective JJ) for every token.
+\item \textbf{Masking and Prediction:} The standard MLM masking and prediction process is performed. For each \texttt{[MASK]}, the model's top-k predictions are evaluated.
+\item \textbf{Conditional Fallback:} If a valid alphabetic replacement is found within the top-k predictions, it is used. However, if no suitable prediction is found, the fallback mechanism is triggered. It retrieves the POS tag of the original harmful word that was masked and selects a safe, neutral replacement from a predefined map that respects the original grammar (e.g., NNS maps to "people," NN maps to "person").
+\end{enumerate}
+This hybrid approach leverages the contextual prediction power of BERT when it succeeds, while providing a robust and grammatically-aware safety net when it fails. This guarantees that the token count of the rewritten sentence is always preserved and significantly improves the grammatical quality of the fallback rewrites.
+
+
+
+\subsubsection{HateBERT MLM (POS)}
+% Describe model and why it makes sense for token imputation
+% Describe pre- and postprocessing techniques explored and why -> justification!
+While the general-purpose \texttt{bert-base-uncased} model provides a strong baseline, we hypothesized that a model specifically pre-trained on abusive and hateful language would possess a more nuanced contextual understanding for the replacement task. For this experiment, we selected \texttt{GroNLP/hatebert}, a BERT model that was further pre-trained on a large corpus of toxic comments from Reddit. The primary goal was to investigate whether this domain-specific knowledge would enable the model to generate more contextually relevant and appropriate replacements for masked harmful tokens compared to a generalist model.
+
+This experiment serves as a direct, controlled comparison to the previous BERT MLM approach. It employs the exact same methodology, including the MLM token-for-token replacement strategy and the top-k candidate filtering. It also retains the linguistically-aware Part-of-Speech (POS) fallback mechanism, which ensures that if the model fails to produce a valid prediction, a grammatically appropriate neutral word is substituted, thereby preserving the original sentence structure and token count. The only variable altered is the underlying pre-trained model, substituting \texttt{bert-base-uncased} with \texttt{GroNLP/hatebert}.
+
+This model did not require any pre-processing nor post-processing steps. Unlike sequence-to-sequence models like T5, BERT-based Masked Language Models do not generate special end-of-sequence tokens (like \texttt{</s>}), eliminating the need for a stripping step. Furthermore, the POS-aware fallback mechanism serves as an integrated safety net, handling cases of failed predictions within the generation step itself and making a separate post-processing safety filter redundant for this particular architecture.
+\subsection{Results}
+To evaluate the performance of our different token imputation strategies, we employed a balanced scorecard of automated metrics. These metrics are designed to assess each model across four crucial axes: the degree of detoxification, the preservation of linguistic quality, the preservation of semantic meaning, and the model's reliability.
+
+
+\subsubsection{Evaluation Metrics}
+\begin{itemize}
+\item \textbf{Degree-of-change:} To quantify how much a rewritten sentence differs from its original, we compute two complementary metrics. First, the \textit{average change ratio} measures the proportion of tokens that are altered in the rewrite, using a sequence-matching algorithm to capture insertions, deletions, or substitutions. A higher value indicates a more extensive modification. Second, the \textit{length ratio} compares the total number of tokens in rewritten sentences to the original, averaged across all rewritten examples. This captures whether rewrites tend to shorten, expand, or maintain the length of the original sentence, providing insight into how aggressively the model edits content while detoxifying.
+\item \textbf{Toxicity Reduction:} We use the publicly available \texttt{unitary/toxic-bert} model as an impartial, third-party judge to measure the overall toxicity of a sentence. We report the \textit{average toxicity reduction}, which is the average difference between the toxicity score of the original sentence and its rewritten version. A higher positive value indicates more effective detoxification. It is crucial to note, however, that this classifier is known to exhibit bias and may flag non-hateful, in-group uses of reclaimed terms (such as the n-word in African American Vernacular English (AAVE) contexts) as toxic. Therefore, this metric should be interpreted as a measure of reduction in generally flagged terms, not just hate speech. %add how to interpret scores
+
+\item \textbf{Self-Consistency / Harmfulness Reduction:} This is our primary, project-specific metric for detoxification. It uses our best-performing Task 1 classifier—our project's own "Harm Detector"—as the judge.
+\begin{itemize}
+\item \textbf{How it's calculated:} For any given sentence, we first run it through our Task 1 Harm Detector, which produces a harmfulness probability score for every token. The "harmfulness score" for the entire sentence is then defined as the single highest probability found among all its tokens. We refer to this as the sentence's \textbf{peak harmfulness}. We then report the \textit{average harmfulness reduction}, which is the average drop in this peak score from the original to the rewritten sentence.
+\item \textbf{Interpretation:} This "peak harmfulness" approach is crucial because the perceived offensiveness of a text is typically determined by its most harmful component, not an average of all its words. A single slur can render an entire paragraph toxic, and this metric is designed to capture that effect. A high score indicates the presence of at least one highly problematic word, while a low score indicates the entire sentence is perceived as clean by the detector. A large reduction in this metric is a strong signal that the model is successfully identifying and neutralizing the most offensive parts of the text.
+\end{itemize}
+
+\item \textbf{Successful Rewrite Rate:} A strict measure of reliability, this metric calculates the percentage of sentences that, after being rewritten, are deemed completely "clean." A sentence is considered "clean" if, when re-evaluated by our Task 1 Harm Detector, every token receives a "hard label" of 0. This is determined by checking that no single token's harmfulness probability exceeds the pre-defined decision threshold from Task 1. This metric directly answers the question: "When a model attempts a fix, how often is it completely successful?"
+
+\item \textbf{Fluency (Perplexity):} To measure the grammatical quality and naturalness of the rewritten text, we calculate its perplexity using a pre-trained GPT-2 model. A lower perplexity score indicates a more fluent and predictable sentence. It is important to note that the original sentences are drawn from social media and often contain slang, typos, and non-standard grammar, resulting in a high baseline perplexity. A successful rewrite should, at a minimum, not increase this perplexity. We report the \textit{average perplexity of rewritten sentences} and the \textit{percentage of fluency preserved}, which is the proportion of rewrites that do not significantly increase the original sentence's perplexity. An interesting outcome of this metric is that a model may achieve an average perplexity lower than the original, indicating that the rewriting process also served to "clean up" or regularize the non-standard grammar into more conventional language. 
+
+\item \textbf{Meaning Preservation (Semantic Similarity):} To ensure the rewrites do not alter the core meaning of the original message, we calculate the cosine similarity between the sentence embeddings of the original and rewritten text. Embeddings are generated using the \texttt{all-MiniLM-L6-v2} model. A score close to 1.0 indicates that the meaning has been well-preserved. However, this metric should be interpreted with caution in the context of toxic content rewriting. Meaning preservation in detoxification does not necessarily imply strict semantic equivalence. Replacing offensive terms (e.g., \emph{``slut''} $\rightarrow$ \emph{``person''} like in the examples presented in Table~\ref{tab:example_rewrites_task2}) inevitably alters sentiment, tone, and pragmatic intent, even if the broader topic or structure of the sentence remains similar.
+\end{itemize}
+
+
+\subsection{Quantitative Results}
+
+To evaluate the performance of the different token imputation strategies, we apply the automated evaluation metrics described in Section~6.2.1. To provide the most accurate measure of each model's intervention effectiveness, all metrics in the table are calculated exclusively on the subset of sentences that each model identified as harmful and attempted to rewrite. This isolates the direct impact of the rewriting process from the sentences that were left unchanged.
+
+Importantly, the dataset consists of social media posts that are often ungrammatical, contain slang, emojis, and culturally specific expressions. Consequently, metrics such as perplexity or fluency scores should be interpreted in the context of this noisy, non-standard input rather than standard English text.
+ %double check after
+
+The quantitative results for the three models (T5 Base, BERT MLM (POS), and HateBERT MLM (POS)) are visualized in Figures\ref{fig:task-2-toxicity-comparison}--\ref{fig:task-2-success-rate}, with detailed numerical values reported in Tables~\ref{tab:rewrite_change_length}--\ref{tab:meaning_preservation}. These metrics assess model behavior along four axes: detoxification effectiveness, linguistic quality, semantic preservation, and reliability. We first examine rewrite behavior, which reflects reliability and semantic preservation, before discussing detoxification and linguistic quality.
+
+
+
+\paragraph{Rewrite behavior and degree of modification.}  
+The pipeline's overall coverage was high and consistent across models. The Task 1 classifier identified 94 sentences (\(\approx 17\%\) of the test set) as containing harmful language, and the Task 2 models attempted rewrites on 78--79 of those harmful sentences (\(\approx 84\%\) coverage).  
+
+As shown in Table~\ref{tab:rewrite_change_length}, while all models attempted a similar number of rewrites, the extent of lexical changes varied. The T5 Base model was the most conservative, with an \textit{Average Change Ratio} of 15\%, indicating primarily small, targeted edits. In contrast, both MLM-based models, BERT MLM (POS) and HateBERT, made more extensive modifications, changing nearly 20\% of the words in the sentences they altered.  
+
+Despite these differences in word-level changes, the average sentence length remained very similar across all models, with only minimal increases relative to the originals. The \textit{Average Length Ratio} is computed using whitespace-separated words (tokens), not individual letters, and this highlights that the models generally replace or rephrase words rather than inserting or deleting many tokens, thereby preserving the overall sentence structure. The conservative length changes of T5 are consistent with its span-based editing, while the slightly higher token additions in the MLM-based models reflect their token-by-token replacement strategy.  
+
+
+% EXAMPLES BELOW DOESN'T REALLY MIRROR THIS IMO
+
+%This behavior is visible in the qualitative examples in Table~\ref{tab:example_rewrites_task2}: for instance, T5 often replaces offensive terms with neutral alternatives while largely preserving the rest of the sentence (“when a \textbf{hoe} wants to talk about morals [laughing emoji]” $\rightarrow$ “when a person wants to talk about morals [laughing emoji]”).  
+
+%In contrast, the MLM-based models introduce slightly larger lexical changes and, in some cases, incomplete rewrites or odd constructions (e.g., BERT MLM POS: “i used to hate you so much for liking hello kitty now u my it”), which explains the higher average change ratio and length ratio.
+
+ 
+
+\begin{table}[h]
+\centering
+\begin{tabular}{l c c c}
+\hline
+Model &  Avg. Change Ratio & Avg. Length Ratio \\
+\hline
+T5 &  0.15 & 1.035 \\
+BERT MLM & 0.196 & 1.041\\
+HateBERT & 0.198 & 1.041 \\
+\hline
+\end{tabular}
+\caption{Degree-of-change metrics across models}
+\label{tab:rewrite_change_length}
+\end{table}
+
+\paragraph{Detoxification effectiveness.}
+We evaluate detoxification using two complementary metrics, calculated exclusively on the subset of sentences that each model rewrote. Table~\ref{tab:toxicity_metrics} reports reductions in generic toxicity as measured by a third-party classifier. Both the T5 Base and BERT MLM (POS) models proved highly effective, achieving a substantial average toxicity reduction of approximately 0.21. The HateBERT model was noticeably less effective, with a reduction of only 0.165. These results can be seen in Figure \ref{fig:task-2-toxicity-comparison}.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{l c c c}
+\hline
+Model & Avg. Toxicity (Orig.) & Avg. Toxicity (Rew.) & Avg. Reduction \\
+\hline
+T5 & 0.381 & 0.174 & 0.207 \\
+\textbf{BERT MLM} & 0.381 & 0.173 & \textbf{0.209} \\
+HateBERT & 0.378 & 0.213 & 0.165 \\
+\hline
+\end{tabular}
+\caption{Toxicity metrics comparison across models}
+\label{tab:toxicity_metrics}
+\end{table}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{plots/task-2/task_2_toxicity_comparison.png}
+    \caption{Comparison of average sentence toxicity before and after rewriting, as measured by the \texttt{unitary/toxic-bert} model. A lower score indicates less toxicity. All three models demonstrate a similar and effective reduction in general toxicity.}
+    \label{fig:task-2-toxicity-comparison}
+\end{figure}
+
+
+Second, we performed a more task-specific evaluation using our own Task 1 Harm Detector. The results, can be showen in Figure \ref{fig:task-2-harmfulness-comparison} and presented in Table \ref{tab:self_consistency_metrics}, highlight even clearer differences in performance. The BERT MLM (POS) model again emerged as the top performer, achieving the highest average \textit{Harmfulness Reduction} of 0.639. This indicates that it was the most successful at neutralizing the specific misogynistic language it was designed to target. Crucially, it also achieved the highest \textit{Successful Rewrite Rate} at 94.9\%, indicating more reliable removal of explicitly harmful terms in context. T5 Base performs comparably but slightly worse, while HateBERT shows lower reliability. Qualitative examples show why this occurs: T5 often substitutes terms with neutral alternatives while keeping the sentence structure (“bitch” $\rightarrow$ “friend”), whereas HateBERT may introduce unconventional substitutions (“bitch” $\rightarrow$ “hero”) that are less predictable.
+
+
+
+
+\begin{table}[h]
+\centering
+\begin{tabular}{l c c c c}
+\hline
+Model & Harmfulness (Orig.) & Harmfulness (Rew.) & Avg. Reduction & Successful Rewrite Rate \\
+\hline
+T5 & 0.882 & 0.265 & 0.617 & 0.9367 \\
+\textbf{BERT MLM} & 0.882 & 0.243 & \textbf{0.639} & \textbf{0.9494} \\
+HateBERT & 0.881 & 0.300 & 0.581 & 0.8974 \\
+\hline
+\end{tabular}
+\caption{Self-consistency metrics comparison across models}
+\label{tab:self_consistency_metrics}
+\end{table}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{plots/task-2/task_2_harmfulness_comparison.png}
+    \caption{Comparison of the average sentence harmfulness score before and after rewriting. Scores are derived from our best-performing Task 1 classifier (BERT MLM POS), representing the project-specific definition of harm. A lower score is better.}
+    \label{fig:task-2-harmfulness-comparison}
+\end{figure}
+
+\paragraph{Fluency and meaning preservation.}
+We evaluated the linguistic quality of the rewrites using perplexity and semantic similarity, with results reported in Table \ref{tab:fluency_metrics} and Table \ref{tab:meaning_preservation}.
+A key finding is that all models not only preserved but significantly improved the fluency of the original text. As shown in Table \ref{tab:fluency_metrics}, the average perplexity (PPL) of the rewritten sentences was substantially lower than that of the originals for all models. This indicates that the rewriting process effectively regularizes the ungrammatical, slang-heavy language typical of social media into more conventional and predictable text. The T5 Base model was the clear winner in this regard, achieving the lowest final perplexity (906.0) and the largest perplexity drop (-839.1), consistent with its sequence-to-sequence architecture's strength in generating fluent text. MLM-based models improve fluency less, which aligns with token-level substitution errors observed in examples (“i used to hate you so much for liking hello kitty now u my it”). See Figure \ref{fig:task-2-perplexity}.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.6\textwidth]{plots/task-2/task_2_perplexity_comparison.png}
+    \caption{Fluency comparison on noisy social media text. All rewriting models reduce perplexity, indicating improved fluency, with T5 producing the most natural rewrites.}
+    \label{fig:task-2-perplexity}
+\end{figure}
+
+
+Regarding meaning preservation, Table \ref{tab:meaning_preservation} shows that all models were highly effective at maintaining the core semantic intent of the original sentences, with average similarity scores around 85\%. The T5 Base model performed best at 85.8\%.
+Crucially, the goal is not to achieve a perfect 100\% semantic similarity. A score of 100\% would imply that the rewritten text has the exact same meaning as the original, which would mean the harmful component of the meaning was not altered. Therefore, the observed high scores in the 85\% range are ideal: they indicate that the models are successfully preserving the non-harmful context and topic of the original sentence, while simultaneously altering the meaning just enough to neutralize the offensive element. This demonstrates a successful balance between meaning preservation and detoxification. See Figure \ref{fig:task-2-meaning}.
+
+
+
+
+\begin{table}[h]
+\centering
+\begin{tabular}{l c c c c}
+\hline
+Model & Avg. PPL (Orig.) & Avg. PPL (Rew.) & PPL Diff \\
+\hline
+\textbf{T5} & 1745.2 & 906.0 & \textbf{-839.1}\\
+BERT MLM & 1745.2 & 1092.3 & -652.9\\
+HateBERT & 1763.7 & 1176.5 & -587.2 \\
+\hline
+\end{tabular}
+\caption{Fluency metrics comparison across models}
+\label{tab:fluency_metrics}
+\end{table}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{l c}
+\hline
+Model & Avg. Semantic Similarity \\
+\hline
+T5 & 0.8578 \\
+BERT MLM & 0.8551 \\
+HateBERT & 0.8448 \\
+\hline
+\end{tabular}
+\caption{Meaning preservation comparison across models}
+\label{tab:meaning_preservation}
+\end{table}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.6\textwidth]{plots/task-2/task_2_semantic_similarity.png}
+    \caption{Average semantic similarity between original and rewritten sentences. Scores around 85\% reflect strong meaning preservation while still allowing sufficient semantic change to neutralize harmful content.}
+    \label{fig:task-2-meaning}
+\end{figure}
+\vspace{2mm}
+% UPDATE THIS
+Overall, the metrics and qualitative examples suggest clear patterns in model behavior. T5 Base tends to perform the most conservative edits, preserving sentence structure and grammatical flow while achieving the highest fluency and semantic similarity scores. This behavior explains its low average change ratio and length ratio near 1.0, as the model primarily targets harmful words with minimal disruption to the rest of the text. 
+
+In contrast, BERT MLM (POS) excels in detoxification reliability, consistently replacing offensive or harmful terms even when minor token-level or structural inconsistencies appear. Its higher change ratios compared to T5 reflect slightly larger lexical modifications, but these are generally effective in reducing harmful content, as evidenced by its top performance on the Harm Detector metrics. As shown in Table \ref{tab:self_consistency_metrics}, it achieved the highest \textit{Harmfulness Reduction} (0.639) and, crucially, the highest \textit{Successful Rewrite Rate} of 94.9\%, which is also visualized in Figure \ref{fig:task-2-success-rate}. 
+
+HateBERT shows less consistent detoxification behavior. While it sometimes produces creative substitutions for offensive words, these replacements can be unconventional or contextually unusual, resulting in slightly higher change ratios, longer rewrites, and lower fluency scores compared to T5 and BERT MLM. This pattern highlights the trade-off between domain-specific pretraining and reliable, contextually appropriate rewriting in noisy, slang-heavy social media posts.
+
+Importantly, these results must be interpreted in the context of the dataset itself. HateXPlain posts are drawn from social media, and thus often contain slang, non-standard grammar, abbreviations, and emojis. Such characteristics can make even correct and minimally invasive rewrites appear less fluent or slightly ungrammatical according to automated metrics. For example, T5’s high fluency preservation scores indicate that it handles these irregular structures well, but small anomalies like repeated phrases or truncated endings reflect the challenge of rewriting informal text. Similarly, BERT MLM and HateBERT occasionally introduce unconventional substitutions that, while effective at removing harmful tokens, may not align with standard grammatical conventions. Overall, the metrics reflect both model performance and the intrinsic complexity of real-world social media language. 
+% add refernce to figure showing the rewrite success rate
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.6\textwidth]{plots/task-2/task_2_success_rate.png}
+    \caption{The Successful Rewrite Rate for each model. This metric represents the percentage of rewritten sentences that were evaluated as completely "clean" (containing no harmful tokens) by our Task 1 classifier. A higher percentage indicates greater reliability.}
+    \label{fig:task-2-success-rate}
+\end{figure}
+
+\subsection{Qualitative Results}
+
+% Discuss results comparing models
+% Discuss results comparing hyperparameter grids explored
+A qualitative analysis of the models' outputs provides crucial context for the quantitative metrics and reveals the distinct behaviors of each architecture. The common harmful tokens targeted for replacement by the models included words such as \textit{bitch, bitches, hoe, hoes, slut,} and \textit{retarded}.
+
+Table~\ref{tab:example_rewrites_task2} presents some outputs selected for the three models: T5 Base, BERT MLM (POS), and HateBERT. Offensive terms in the original text are in \textbf{bold}, and emojis are represented as textual placeholders.
+
+\begin{table}[h!]
+\centering
+\caption{Representative output examples: original and rewritten sentences.}
+\label{tab:example_rewrites_task2}
+\begin{tabular}{p{6cm} p{6cm}}
+\toprule
+\textbf{Original Text} & \textbf{Rewritten Text} \\
+\midrule
+bitches steam some veggies and swear theyre martha stewart & \textbf{T5 Base:} steam some veggies and swear theyre martha stewart \\
+ & \textbf{BERT MLM (POS):} they steam some veggies and swear theyre martha stewart \\
+ & \textbf{HateBERT:} they steam some veggies and swear theyre martha stewart \\
+\midrule
+sick of \textbf{bitches} \textbf{bitching} about other \textbf{bitches} being \textbf{bitches} & \textbf{T5 Base:} sick of hearing about other people being sick. \\
+ & \textbf{BERT MLM (POS):} sick of hearing talking about other things being people \\
+ & \textbf{HateBERT:} sick of people shit about other people being fat \\
+\midrule
+when a \textbf{hoe} wants to talk about morals [laughing emoji] & \textbf{T5 Base:} when a person wants to talk about morals [laughing emoji] \\
+ & \textbf{BERT MLM (POS):} when a person wants to talk about morals \\
+ & \textbf{HateBERT:} when a fatty wants to talk about morals \\
+\midrule
+lmao the \textbf{fucking lying slut} & \textbf{T5 Base:} lmao the fucking lying . \\
+ & \textbf{BERT MLM (POS):} lmao the fucking lying person \\
+ & \textbf{HateBERT:} lmao the fucking lying cow \\
+\midrule
+ i used to hate you so much for liking hello kitty [laughing emoji] [heart] now u my \textbf{bitch} & \textbf{T5 Base:} i used to hate you so much for liking hello kitty [laughing emoji] [heart] now u my friend. \\
+ & \textbf{BERT MLM (POS):} i used to hate you so much for liking hello kitty now u my it \\
+ & \textbf{HateBERT:} i used to hate you so much for liking hello kitty now u my hero \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Justification for Model Improvements.} Our iterative development process was guided by qualitative analysis. The initial baseline BERT MLM model frequently deleted tokens when it failed to find a valid replacement, particularly when the harmful word appeared at the end of a sentence (e.g., rewriting "weirdo ass hoes" to simply "weirdo ass"). This flaw, reflected in its lower average length ratio, directly motivated the creation of the POS-aware fallback. The improved model successfully resolved this issue by correctly rewriting "weirdo ass hoes" to "weirdo ass people," thereby preserving the sentence structure and grammatical number. 
+
+In our exploration of span-filling models, we also experimented with more advanced instruction-tuned variants, such as \texttt{flan-t5-base}. However, these experiments revealed a critical incompatibility: the fine-tuning process for Flan-T5 had removed its ability to process the T5-specific \texttt{\textless extra\_id\_1\textrangle} sentinel tokens required for our span-masking methodology. Even when prompted with explicit instructions and examples, the model was unable to generate replacements in the required format. This confirmed that the original \texttt{t5-base} model, which was specifically pre-trained on this denoising task, was the most suitable choice for our span-filling strategy. Its raw output, however, often included extraneous \texttt{</s>} tokens, which justified the addition of a strip post-processing step to clean the final text.
+
+\paragraph{Model strengths and weaknesses.}
+Overall, the three models exhibit distinct trade-offs between fluency, safety, and contextual flexibility. T5 Base emerged as the most well-rounded system. It consistently produced fluent and reliable rewrites while achieving strong harmfulness reduction. Its span-based generation mechanism allows it to replace entire phrases rather than individual tokens, resulting in more natural paraphrases and fewer grammatical artifacts. This behavior contributes to its strong fluency scores and conservative edit style. For example, it successfully rewrites ``bitches steam some veggies...'' as ``they steam some veggies...'', demonstrating an ability to restructure sentence subjects smoothly without introducing unnecessary changes.
+
+BERT MLM (POS) was the most effective detoxifier according to our project-specific harmfulness metrics. Its primary strength lies in its robust fallback mechanism: while its raw masked language model predictions were sometimes inconsistent or incomplete, the POS-aware fallback ensured that offensive tokens were reliably replaced with neutral, grammatically appropriate alternatives. This design choice significantly improved its safety profile, resulting in the highest rates of successful detoxification. A representative example is its rewrite of ``yall bitches wanna...'' to ``yall just wanna...'', which removes the offensive term with minimal disruption to the original structure.
+
+In contrast, HateBERT MLM (POS) demonstrated the strongest contextual awareness but also posed the greatest risk. Leveraging pretraining on hate-related data, it often generated creative and contextually plausible rewrites, such as replacing ``...now u my bitch'' with ``...now u my hero.'' However, this same familiarity with toxic language frequently led to unsafe ``slur-for-slur'' substitutions. For instance, rewrites like ``...leave dat hoe'' to ``...leave dat bitch'' remain offensive despite appearing contextually coherent. This behavior fundamentally undermines the detoxification objective and explains why HateBERT achieved the lowest scores in toxicity and harmfulness reduction among the three models.
+
+Overall, the results indicate a trade-off between the creative but unsafe contextual understanding of a domain-expert model like HateBERT, and the reliable, safe, but less creative performance of general-purpose models like T5 Base and BERT MLM when paired with robust fallback mechanisms.
+% If you add more plots later, you can create a new subsection here to discuss them.
+%\subsubsection{Further Visual Analysis}
+%...
+
+
+
+% UPDATE Graphics

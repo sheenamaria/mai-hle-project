@@ -1,0 +1,36 @@
+\begin{thebibliography}{1}
+
+\bibitem{hatebert}
+Tommaso Caselli, Valerio Basile, Jelena Mitrovi{\'c}, and Michael Granitzer.
+\newblock {HateBERT}: Retraining {BERT} for abusive language detection in
+  {English}.
+\newblock In {\em Proceedings of the 5th Workshop on Online Abuse and Harms
+  (WOAH 2021)}, pages 17--25, Online, August 2021. Association for
+  Computational Linguistics.
+
+\bibitem{bert}
+Jacob Devlin, Ming{-}Wei Chang, Kenton Lee, and Kristina Toutanova.
+\newblock {BERT:} pre-training of deep bidirectional transformers for language
+  understanding.
+\newblock {\em CoRR}, abs/1810.04805, 2018.
+
+\bibitem{alma9941727728905131}
+Margaret Gallagher and Aim{\'e}e Vega~Montiel.
+\newblock {\em The handbook of gender, communication, and women's human
+  rights}.
+\newblock Global handbooks in media and communication research. Wiley
+  Blackwell, Hoboken, New Jersey, 2023.
+
+\bibitem{toxicbert}
+Laura Hanu and {Unitary Team}.
+\newblock Detoxify.
+\newblock \url{https://github.com/unitaryai/detoxify}, 2020.
+
+\bibitem{mathew2020hatexplain}
+Binny Mathew, Punyajoy Saha, Seid~Muhie Yimam, Chris Biemann, Pawan Goyal, and
+  Animesh Mukherjee.
+\newblock {HateXplain}: A benchmark dataset for explainable hate speech
+  detection.
+\newblock In {\em AAAI Conference on Artificial Intelligence}, 2021.
+
+\end{thebibliography}
